@@ -101,6 +101,7 @@ archivo, sin plugins y sin exportar imágenes.
 
 | Documento | Qué contiene |
 | --- | --- |
+| **[Manual de usuario](./manual/MANUAL-DE-USUARIO.md)** | Guía paso a paso con capturas de `v1.0.0`: primeros pasos, registro, lecturas, diccionario, evaluación, perfil, amigos, administración y problemas comunes |
 | **[Convenciones](./conventions/README.md)** | Ramas, commits, contrato de la API, base de datos, seguridad, versionado y pruebas |
 | **[Arquitectura](./architecture/README.md)** | Módulos del backend, modelo de datos y decisiones |
 | **[Onboarding](./onboarding/README.md)** | Levantar el entorno (local o en Codespaces) |
