@@ -62,6 +62,12 @@ Política de configuración por variables de entorno. La fuente de verdad es
 | `GROQ_API_KEY`          | No        | string | -                     | *Legacy*: hoy ningún proveedor Groq está registrado|
 | `GROQ_MODEL`            | No        | string | `qwen/qwen3-32b`      | Modelo legacy                                     |
 | `LOG_LEVEL`             | No        | enum   | `info`                | `trace` \| `debug` \| `info` \| `warn` \| `error` |
+| `RECOVERY_PHONE_PROVIDER` | No      | enum   | `mock`                | Canal SMS/llamada: `mock` (dev/CI), `twilio` o `disabled` |
+| `TWILIO_ACCOUNT_SID`    | Cond.     | string | -                     | Account SID (`AC...`, obligatoria si `RECOVERY_PHONE_PROVIDER=twilio`) |
+| `TWILIO_AUTH_TOKEN`     | Cond.     | string | -                     | Auth Token de Twilio (obligatorio si `RECOVERY_PHONE_PROVIDER=twilio`) |
+| `TWILIO_VERIFY_SERVICE_SID` | Cond. | string | -                     | Service SID de Twilio Verify v2 (`VA...`, recomendado en Trial para SMS y voz sin comprar número) |
+| `TWILIO_FROM_NUMBER`    | Cond.     | string | -                     | Número emisor E.164 alternativo para `Messages.json` / `Calls.json` TwiML si no hay Verify v2 |
+| `TWILIO_TIMEOUT_MS`     | No        | int    | `10000`               | Timeout HTTP hacia Twilio API en ms |
 
 > \* `MINIMAX_API_KEY` es obligatoria si `AI_DEFAULT_PROVIDER=minimax`: el provider
 > la necesita para cada llamada.
@@ -319,6 +325,21 @@ arranca** y muestra el error exacto.
 > **Pruebas locales sin dominio real:** pueden usarse las Testing Keys oficiales
 > de Cloudflare (`1x00000000000000000000AA` / `1x0000000000000000000000000000000AA`)
 > o `CAPTCHA_PROVIDER=disabled`.
+
+## Variables de recuperación telefónica multi-canal (`RECOVERY_PHONE_PROVIDER` y Twilio)
+
+El flujo de recuperación en `/forgot-password` y `/profile` admite **correo electrónico**, **pregunta secreta** (Argon2id + verificación en tiempo constante), **SMS** y **llamada telefónica**:
+
+| Variable | Uso | Default dev | Staging / Prod |
+| --- | --- | --- | --- |
+| `RECOVERY_PHONE_PROVIDER` | Proveedor de SMS y llamada (`mock` \| `twilio` \| `disabled`) | `mock` | `twilio` (si hay credenciales Twilio Trial/pago) o `disabled` |
+| `TWILIO_ACCOUNT_SID` | Identificador de cuenta Twilio (`AC...`, `vars`) | — | Secreto / variable del entorno |
+| `TWILIO_AUTH_TOKEN` | Token secreto Twilio (`secrets`) | — | GitHub Secrets / `.env` servidor |
+| `TWILIO_VERIFY_SERVICE_SID` | Twilio Verify v2 Service SID (`VA...`); permite enviar **SMS y llamadas de voz en cuenta Twilio Trial gratuita** a números verificados sin comprar número propio | — | Recomendado en Trial |
+| `TWILIO_FROM_NUMBER` | Número origen E.164 (`+1...`); se usa como respaldo en `Messages.json` y `Calls.json` con TwiML `<Say language="...">` si no se configura Verify v2 | — | Opcional si existe Verify v2 |
+| `TWILIO_TIMEOUT_MS` | Timeout HTTP hacia la API REST de Twilio | `10000` | `10000` |
+
+> **Comportamiento seguro en desarrollo (`mock` vs `production`):** cuando `RECOVERY_PHONE_PROVIDER=mock` y `NODE_ENV` es distinto de `production`, el backend incluye `devCode` en la respuesta de solicitud para facilitar pruebas manuales y E2E sin depender de telefonía externa. En `NODE_ENV=production` (`staging` / `prod`), `devCode` **jamás** se expone.
 
 ## Cómo arrancar en local
 

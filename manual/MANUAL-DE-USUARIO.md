@@ -106,9 +106,22 @@ En una computadora compartida déjalo sin marcar.
 
 ![Restablecer la contraseña](../assets/capturas/manual/02-recuperar-contrasena.png)
 
-Escribe el correo con el que te registraste y pulsa **Enviar enlace de
-recuperación**. Te llega un correo con un enlace que **vale 60 minutos y se usa
-una sola vez**. Ábrelo, escribe tu nueva contraseña y vuelve a iniciar sesión.
+En `/forgot-password` cuentas con **4 canales** para recuperar tu acceso:
+
+1. **Correo electrónico (opción por defecto):** escribe tu correo y pulsa
+   **Enviar enlace de recuperación**. Te llega un enlace que vale **60 minutos
+   y se usa una sola vez**.
+2. **Pregunta secreta:** elige la pestaña **Pregunta secreta**, consulta los
+   métodos de tu correo, responde tu pregunta configurada y define una nueva
+   contraseña.
+3. **SMS:** elige **SMS**, solicita el código de **6 dígitos** (en desarrollo
+   con proveedor `mock` verás el código en un aviso de prueba) y valídalo para
+   ir directamente a `/reset-password`.
+4. **Llamada telefónica:** elige **Llamada** para recibir el código por voz y
+   continuar a `/reset-password`.
+
+Al confirmar tu nueva contraseña en cualquiera de los 4 canales, todas tus
+sesiones activas anteriores se cierran automáticamente por seguridad.
 
 ### Crear una cuenta
 
@@ -465,6 +478,22 @@ tu contraseña actual, si tu cuenta usa contraseña, y un código válido).
 > acceso con correo/contraseña como el acceso con **Google** o **Microsoft**
 > pedirán un código TOTP o de respaldo antes de abrir la sesión.
 
+### Canales de recuperación de contraseña
+
+Debajo de MFA encuentras la tarjeta **Canales de recuperación de contraseña** para
+consultar el estado de tus 4 canales (**Correo**, **Pregunta secreta**, **SMS** y
+**Llamada de voz**) y mantener activos tus métodos alternos:
+
+- **Pregunta secreta:** selecciona una pregunta del catálogo oficial, escribe tu
+  respuesta secreta y confirma con tu contraseña actual. Puedes actualizarla o
+  eliminarla en cualquier momento.
+- **Teléfono para SMS y llamada:** registra un número en formato internacional
+  E.164 (por ejemplo `+525512345678`), elige recibir el código de verificación por
+  **Mensaje SMS** o **Llamada telefónica** y confirma el código OTP de 6 dígitos.
+- Las cuentas creadas únicamente con **Google** o **Microsoft** sin contraseña
+  local muestran el aviso correspondiente y no requieren métodos locales de
+  restablecimiento.
+
 ### Sesiones y dispositivos activos
 
 Debajo de MFA encuentras la tarjeta **Sesiones y dispositivos activos** para
@@ -675,7 +704,7 @@ en este manual.
 | Problema | Qué hacer |
 | --- | --- |
 | No me llegó el correo de verificación | Revisa spam y promociones. Pulsa **Reenviar correo de verificación**. Si escribiste mal el correo, usa **Usar otra cuenta**. |
-| El enlace de recuperación ya no funciona | Vale 60 minutos y un solo uso. Pide uno nuevo en **¿Olvidaste tu contraseña?** |
+| El enlace de recuperación ya no funciona | Vale 60 minutos y un solo uso. Pide uno nuevo en **¿Olvidaste tu contraseña?** o usa tu pregunta secreta, SMS o llamada si los configuraste en `/profile`. |
 | No me deja crear la contraseña | Debe tener al menos 8 caracteres, un número y un símbolo (por ejemplo `!`, `#` o `$`). |
 | Perdí el celular con mi app de MFA | Usa uno de los **8 códigos de respaldo** que descargaste al activar MFA para entrar y reconfigurar tu autenticador en `/profile`. |
 | Veo un dispositivo desconocido en sesiones | En tu perfil, dentro de **Sesiones y dispositivos activos**, pulsa **Revocar acceso** o **Cerrar todos los dispositivos**. |

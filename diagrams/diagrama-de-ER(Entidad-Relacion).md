@@ -2,10 +2,10 @@
 
 Modelo de datos de PostgreSQL (`01-init.sql`): sus claves y sus relaciones.
 La fuente de verdad del DDL es `dolynation-tlalli-infra/database/postgres/01-init.sql`
-(**23 tablas activas**, **283 columnas** verificadas en paridad Drizzle/SQL).
+(**24 tablas activas**, **301 columnas** verificadas en paridad Drizzle/SQL).
 
 **Las entidades con comentario `%% planificada` todavía no existen**; las
-**23 tablas** restantes sí están creadas y en operación.
+**24 tablas** restantes sí están creadas y en operación.
 
 ```mermaid
 erDiagram
@@ -32,6 +32,11 @@ erDiagram
         BOOLEAN mfa_enabled
         TEXT mfa_secret_encrypted
         TIMESTAMP mfa_enabled_at
+        VARCHAR security_question
+        VARCHAR security_answer_hash
+        TIMESTAMP security_question_updated_at
+        VARCHAR phone_e164
+        TIMESTAMP phone_verified_at
         TIMESTAMP created_at
         TIMESTAMP updated_at
         TIMESTAMP deleted_at
@@ -104,6 +109,22 @@ erDiagram
         INTEGER user_id FK
         VARCHAR type
         VARCHAR token_hash UK
+        TIMESTAMP expires_at
+        TIMESTAMP consumed_at
+        TIMESTAMP created_at
+    }
+
+    auth_recovery_otps {
+        SERIAL id PK
+        INTEGER user_id FK
+        VARCHAR purpose
+        VARCHAR channel
+        VARCHAR target_phone_e164
+        VARCHAR code_hash
+        VARCHAR provider
+        VARCHAR provider_ref
+        INTEGER attempts
+        INTEGER max_attempts
         TIMESTAMP expires_at
         TIMESTAMP consumed_at
         TIMESTAMP created_at
@@ -382,6 +403,7 @@ erDiagram
     users o|--o{ access_requests : "revisa solicitud"
     users ||--o{ auth_access_tokens : "posee refresh tokens"
     users ||--o{ auth_email_tokens : "posee tokens de correo"
+    users ||--o{ auth_recovery_otps : "solicita OTP de recuperacion"
     users ||--o{ readings : "genera"
     readings o|--o{ readings : "copia de amigo"
     friend_streak_days o|--o{ readings : "asigna lectura diaria"
@@ -414,6 +436,6 @@ sustituidas por `roles` (`users.role_id`), `moderated_categories` y
 `user_settings`. Sigue pendiente `evaluations` (`infra#21`); el glosario y
 vocabulario contextual viven hoy en `reading_explanations`. Se agregaron las
 tablas sociales (`friendships`, `friend_invite_links`, `user_blocks`,
-`friend_streaks`, `friend_streak_days`) y de respaldo MFA (`user_mfa_backup_codes`),
-completando **23 tablas** en producción de schema. El detalle campo por campo
+`friend_streaks`, `friend_streak_days`), de respaldo MFA (`user_mfa_backup_codes`) y de recuperación multi-canal (`auth_recovery_otps`),
+completando **24 tablas** en producción de schema. El detalle campo por campo
 está en [`diccionario-de-datos.md`](./diccionario-de-datos.md).

@@ -49,7 +49,7 @@
 
 | Área | Qué se prueba | Cómo |
 | --- | --- | --- |
-| Autenticación y MFA | Registro, login, refresh, logout, recuperación, OAuth (Google, Microsoft), MFA TOTP + 8 códigos de respaldo, reto 2FA en cookie `HttpOnly` y multisesiones por dispositivo (`token_version`) | Unit + E2E con Postgres 15 real + Playwright |
+| Autenticación y MFA | Registro, login, refresh, logout, recuperación multi-canal (correo, pregunta secreta, SMS y llamada), OAuth (Google, Microsoft), MFA TOTP + 8 códigos de respaldo, reto 2FA en cookie `HttpOnly` y multisesiones por dispositivo (`token_version`) | Unit + E2E con Postgres 15 real + Playwright |
 | Lecturas | Generación con IA, caché por `prompt_hash`, historial, límites diarios | Unit + E2E |
 | Vocabulario y glosario | Diccionario contextual, explicación profunda, audio/pronunciación y glosario personal | Unit + E2E + Playwright |
 | Evaluación | Motor PNL (cobertura `45 %`, precisión `35 %`, coherencia `20 %`), umbral `80`, feedback, puntos | Unit + E2E |
@@ -60,7 +60,7 @@
 | Seguridad | CSRF en BFF (`Origin`/`Referer`/`Sec-Fetch-Site`), XSS en React/Chromium, SQLi contra Postgres 15, HTTP `413` en payloads excesivos, Prompt Injection, Turnstile, OAuth admin y rate limit | Unit + E2E + Playwright + análisis estático |
 | Administración | Usuarios, solicitudes manuales, `error_logs`, `audit_logs` y trazabilidad por `requestId` | Unit + E2E + Playwright |
 | Interfaz | Render de vistas, accesibilidad, responsive y 4 idiomas (`es`, `en`, `fr`, `it`) | React Testing Library + Playwright (Chromium) |
-| Infraestructura | Compose válido, runner de schema, paridad Drizzle/SQL (23 tablas, 283 columnas), deploy y smoke | Scripts + CI |
+| Infraestructura | Compose válido, runner de schema, paridad Drizzle/SQL (24 tablas, 301 columnas), deploy y smoke | Scripts + CI |
 | Documentación | Enlaces internos, sintaxis de los workflows | `lychee` + `actionlint` |
 
 ### 2.2 Qué no entra (y por qué)
@@ -81,16 +81,18 @@
 
 Prueban una función, un guard o un servicio sin tocar la base de datos ni la red.
 
-- **Backend** (`dolynation-atl-back`): **78 suites** `*.spec.ts` junto al
-  código, con `ts-jest` (**676 tests**). Configuración en `jest.config.ts`.
-- **Frontend** (`dolynation-tonatiuh-front`): **64 suites** `*.test.ts` /
-  `*.test.tsx` con `next/jest` y `@testing-library/react` (**314 tests**).
+- **Backend** (`dolynation-atl-back`): **81 suites** `*.spec.ts` junto al
+  código, con `ts-jest` (**690 tests**). Configuración en `jest.config.ts`.
+- **Frontend** (`dolynation-tonatiuh-front`): **66 suites** `*.test.ts` /
+  `*.test.tsx` con `next/jest` y `@testing-library/react` (**318 tests**).
   Configuración en `jest.config.mjs`.
 
 Ejemplos reales de lo que cubren: catálogo de códigos de error
 (`error-codes.spec.ts`), filtro de excepciones incl. HTTP `413` y sanitización
 (`all-exceptions.filter.spec.ts`), hashing Argon2id, utilidades TOTP
-(`totp.util.spec.ts`, `auth-mfa.service.spec.ts`), motor de puntuación PNL,
+(`totp.util.spec.ts`, `auth-mfa.service.spec.ts`), recuperación multi-canal
+(`auth-recovery.service.spec.ts`, `twilio-phone-recovery.provider.spec.ts`,
+`security-recovery-card.test.tsx`, `forgot-password-view.test.tsx`), motor PNL,
 sanitización anti prompt-injection (`prompt-injection.guard.ts`), caché por
 `prompt_hash` (`reading-cache.service.ts`), validación CSRF del BFF
 (`bff-csrf.test.ts`), renderizado seguro anti-XSS (`xss-rendering.test.tsx`)
@@ -103,13 +105,13 @@ CI) y hacen peticiones HTTP con `supertest`.
 
 - Configuración propia: `test/jest-e2e.json` (separada de las unitarias
   para que `npm run verify` no exija base de datos).
-- **19 suites activas (116 tests)**: `auth.e2e-spec.ts`,
+- **20 suites activas (117 tests)**: `auth.e2e-spec.ts`,
   `auth-email.e2e-spec.ts`, `auth-email-verification.e2e-spec.ts`,
-  `auth-oauth.e2e-spec.ts`, `mfa-and-sessions.e2e-spec.ts`,
-  `security-xss-sqli.e2e-spec.ts`, `billing.e2e-spec.ts`,
-  `concurrency.e2e-spec.ts`, `readings-eval-vocab-degraded.e2e-spec.ts`,
-  `reading-cache.e2e-spec.ts`, `critical-endpoints.e2e-spec.ts`,
-  `openapi-envelope.e2e-spec.ts` y otras.
+  `password-recovery.e2e-spec.ts`, `auth-oauth.e2e-spec.ts`,
+  `mfa-and-sessions.e2e-spec.ts`, `security-xss-sqli.e2e-spec.ts`,
+  `billing.e2e-spec.ts`, `concurrency.e2e-spec.ts`,
+  `readings-eval-vocab-degraded.e2e-spec.ts`, `reading-cache.e2e-spec.ts`,
+  `critical-endpoints.e2e-spec.ts`, `openapi-envelope.e2e-spec.ts` y otras.
 
 ### 3.3 De contrato — la API no se rompe
 
@@ -125,15 +127,16 @@ CI) y hacen peticiones HTTP con `supertest`.
 ### 3.4 De interfaz (E2E de navegador) — Playwright
 
 - `dolynation-tonatiuh-front`, con `playwright.config.ts`.
-- En CI levanta el servidor Next.js real e incluye **16 specs activos (59
-  tests en Chromium)** con mock API controlado (`e2e/support/mock-api.ts`) más
-  `e2e/live-backend.spec.ts` cuando se define `E2E_TARGET`.
+- En CI levanta el servidor Next.js real e incluye **17 specs activos (60
+  tests en Chromium/offline)** con mock API controlado
+  (`e2e/support/mock-api.ts`) más `e2e/live-backend.spec.ts` cuando se define
+  `E2E_TARGET`.
 - En el flujo de seguridad `e2e/security-xss-csrf.spec.ts`, las mutaciones se
   disparan contra el **Route Handler real `/api/v1/[...path]`** del BFF para
   comprobar `403 RESOURCE_FORBIDDEN` y `Vary: Origin`.
-- Cubre autenticación, MFA/sesiones, OAuth Google, Turnstile, lecturas,
-  glosario, evaluación, suscripciones/idiomas, amigos, PWA offline, tour y
-  panel `/admin`.
+- Cubre autenticación, recuperación multi-canal (`e2e/password-recovery.spec.ts`),
+  MFA/sesiones, OAuth Google, Turnstile, lecturas, glosario, evaluación,
+  suscripciones/idiomas, amigos, PWA offline, tour y panel `/admin`.
 
 ### 3.5 De smoke — el despliegue responde
 
@@ -144,7 +147,7 @@ Scripts de `dolynation-tlalli-infra`, que corren **dentro** del deploy o bajo de
 | `scripts/smoke-test.sh` | Comprobaciones del ambiente de la app: `/health/live`, `/health/ready`, la versión desplegada contra el manifiesto, la cabecera `X-App-Version`, login, `/auth/me`, proxy del frontend al backend y healthcheck de la base. | En cada deploy a rehearsal y staging. |
 | `scripts/smoke-site.sh` | Comprobaciones del contrato de la landing pública: contenido, título, healthcheck, assets y caché, HTML sin caché, cabeceras de seguridad y compresión. | En cada deploy de `dolynation-tetl-landing`. |
 | `scripts/smoke-live.sh` | Prueba E2E liviana (1 lectura real) contra el ambiente desplegado. | Bajo demanda. |
-| `scripts/check-schema-parity.mjs` | Paridad exacta entre `schema.ts` de Drizzle y PostgreSQL (`01-init.sql`): **23 tablas, 283 columnas**. | En el CI de `tlalli-infra` (`schema-sql`). |
+| `scripts/check-schema-parity.mjs` | Paridad exacta entre `schema.ts` de Drizzle y PostgreSQL (`01-init.sql`): **24 tablas, 301 columnas**. | En el CI de `tlalli-infra` (`schema-sql`). |
 | `scripts/e2e-staging.mjs` | Suite E2E contra el backend desplegado (28 casos). | Antes de aprobar paso final en staging. |
 | `scripts/load-smoke.mjs` | Carga sostenida: 60 s de peticiones contra endpoints críticos. | Bajo demanda (`back#25`). |
 
@@ -181,24 +184,24 @@ Scripts de `dolynation-tlalli-infra`, que corren **dentro** del deploy o bajo de
 | **commitlint** (vía husky) | Que los mensajes de commit sigan Conventional Commits | `back`, `front` |
 | **`npm audit` + Dependabot** | Monitoreo de vulnerabilidades en dependencias | `back`, `front` |
 | **`check-no-real-keys.sh`** | Que ninguna clave o secreto real se versione | `back`, `front` |
-| **`check-schema-parity.mjs`** | Paridad exacta entre Drizzle y PostgreSQL (23 tablas, 283 columnas) | `infra` |
+| **`check-schema-parity.mjs`** | Paridad exacta entre Drizzle y PostgreSQL (24 tablas, 301 columnas) | `infra` |
 | **`smoke-test.sh`** / **`smoke-site.sh`** | Contrato de cada ambiente desplegado | `infra` |
 | **`load-smoke.mjs`** | Carga y latencia de endpoints críticos | `back` |
 | **`e2e-staging.mjs`** | Suite E2E contra el ambiente desplegado | `back` |
 
 ### 4.1 Cobertura medida en CI (`2026-11-30`)
 
-| | Backend (`atl-back #46448773820`) | Frontend (`tonatiuh-front #46448931415`) |
+| | Backend (`atl-back #46472772341`) | Frontend (`tonatiuh-front #46475067731`) |
 | --- | --- | --- |
 | Cómo se mide | `npm run test:cov` (`jest --coverage`) | `npm test -- --coverage` |
 | Umbral | **70 %** de líneas y sentencias (`coverageThreshold` en `jest.config.ts`) | **Informativo**: se mide y publica en cada PR sin bloquear |
 | Artefacto | `backend-coverage` | `frontend-coverage` |
 | Retención | 7 días | 14 días |
-| Medido en `develop` | **74.10 %** sentencias · **75.41 %** líneas (78 suites, 676 tests) | **66.69 %** sentencias · **68.13 %** líneas (64 suites, 314 tests) |
+| Medido en `develop` | **73.45 %** sentencias · **74.65 %** líneas (81 suites, 690 tests) | **66.01 %** sentencias · **67.43 %** líneas (66 suites, 318 tests) |
 
 > **El frontend no tiene umbral bloqueante aún.** Medir es el paso previo a
 > exigirlo: el artefacto `frontend-coverage` ya se publica en cada corrida de
-> CI (`66.69 %` sentencias / `68.13 %` líneas) para subir progresivamente sin
+> CI (`66.01 %` sentencias / `67.43 %` líneas) para subir progresivamente sin
 > bloquear entregas en paralelo. Ver [`conventions/testing.md`](../conventions/testing.md).
 
 ---

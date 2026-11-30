@@ -10,10 +10,10 @@ sin exportar imágenes y sin que se rompan al cambiar el diagrama.
 | --- | --- |
 | [Arquitectura](./diagrama-de-arquitectura.md) | Arquitectura del sistema (`v2.x`): 5 repositorios, **19 módulos** backend, BFF/PWA y servicios externos |
 | [Actores y casos de uso](./diagrama-de-actores.md) | Actores, casos de uso del estudiante y servicios externos |
-| [Entidad-relación (DER)](./diagrama-de-ER%28Entidad-Relacion%29.md) | Las **23 tablas vigentes** (283 columnas), sus claves y relaciones |
+| [Entidad-relación (DER)](./diagrama-de-ER%28Entidad-Relacion%29.md) | Las **24 tablas vigentes** (301 columnas), sus claves y relaciones |
 | [Secuencia — flujo principal](./diagrama-de-secuencia.md) | Generación, vocabulario/audio y evaluación |
-| [Secuencia — autenticación y seguridad](./diagrama-de-secuencia-de-securidad.md) | Login, MFA TOTP, validación CSRF en BFF, cookies `HttpOnly` y revocación por dispositivo |
-| [Diccionario de datos](./diccionario-de-datos.md) | Tipos, restricciones y descripción de columnas (**23 tablas activas**) |
+| [Secuencia — autenticación y seguridad](./diagrama-de-secuencia-de-securidad.md) | Login, MFA TOTP, recuperación multi-canal, CSRF en BFF, cookies `HttpOnly` y revocación por dispositivo |
+| [Diccionario de datos](./diccionario-de-datos.md) | Tipos, restricciones y descripción de columnas (**24 tablas activas**) |
 
 ## Convenciones
 
