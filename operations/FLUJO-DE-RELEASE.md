@@ -319,7 +319,7 @@ anterior: no se promueve nada.
    commit `Release-As: <otra-version>`.
 2. **En el deploy**: si falla el healthcheck o el smoke, el ambiente se
    queda con la versión anterior y no se promueve.
-3. **En el checklist de salida** (`operations/CHECKLIST-SALIDA-STAGING.md`):
+3. **En el checklist de salida** ([`CHECKLIST-SALIDA-STAGING.md`](./CHECKLIST-SALIDA-STAGING.md)):
    una persona lo recorre y lo firma. Si algo no está bien, no se firma y no
    se abre el PR a `main`.
 4. **En el PR a `main`**: 2 aprobaciones + code owner + el gate de staging.
@@ -433,5 +433,6 @@ Lo que hay que saber para operar:
 ---
 
 Ver también: `CI-CD-Y-VERSIONADO.md` (por qué así), `PLAN-DE-DESPLIEGUE.md`
-(detalle de los ambientes) y `CHECKLIST-SALIDA-STAGING.md` (la lista que
+(detalle de los ambientes) y
+[`CHECKLIST-SALIDA-STAGING.md`](./CHECKLIST-SALIDA-STAGING.md) (la lista que
 decide si el MVP está listo).

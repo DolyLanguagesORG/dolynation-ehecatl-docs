@@ -94,13 +94,13 @@ de seguridad, verificados en los cuatro repositorios.
 | Evidencia | Dónde |
 | --- | --- |
 | Archivos de exclusión | `.gitignore` en los 4 repositorios |
-| Control de accesos | 4 *rulesets* (1 por repositorio), todos sobre `develop`. Los de `main` y `rc-*` están pendientes (`infra#46`) |
-| Revisión obligatoria | `require_code_owner_reviews: false` (los `CODEOWNERS` se solicitan pero no bloquean), **1 aprobación** en `develop`, y un *bypass actor* (`@XxjesusalbertoxX`) para que el bot de versionado pueda mergear sus PR de release |
+| Control de accesos | **12 rulesets** (3 por repositorio: `develop`, `main` y `rc-*`), todos activos. `main` exige 2 aprobaciones + code owner + el gate de `staging`; `rc-*` no admite force-push ni borrado sin el scrum master |
+| Revisión obligatoria | En `develop`: `require_code_owner_reviews: false` (los `CODEOWNERS` se solicitan pero no bloquean) y **1 aprobación**, con un *bypass actor* (`@XxjesusalbertoxX`) para que el bot de versionado pueda mergear sus PR de release. En `main`: `require_code_owner_reviews: true` y **2 aprobaciones**, sin bypass |
 | Quién revisa cada ruta | `.github/CODEOWNERS` (mínimo 2 owners por ruta) |
 | Credenciales y reporte | `SECURITY.md` en los 4 repositorios + secret scanning y push protection activos |
 | Permisos mínimos | `permissions:` declarados en todos los workflows |
 | Variables de entorno | [`conventions/environment.md`](../conventions/environment.md) · `.env.example` |
-| Secretos de despliegue | GitHub Environments (`desarrollo`, `staging`, `produccion`) |
+| Secretos de despliegue | GitHub Environments (`desarrollo`, `rehearsal`, `staging`, `prod`) |
 
 ### 7. Repositorio en funcionamiento y evidencias — ✅ Excelente
 
@@ -179,3 +179,9 @@ tablas coinciden **campo por campo** con el diagrama entidad-relación.
 | El modelo de datos | [`diagrams/diccionario-de-datos.md`](../diagrams/diccionario-de-datos.md) |
 | El maquetado | [`anteproyecto/assets/wireframes/pantallas/`](../anteproyecto/assets/wireframes/pantallas/README.md) |
 | El plan y el cronograma | [`plan/`](../plan/README.md) |
+| Los riesgos y las ceremonias por sprint | [`plan/RIESGOS-Y-SCRUM-POR-SPRINTS.md`](../plan/RIESGOS-Y-SCRUM-POR-SPRINTS.md) |
+| El plan de pruebas | [`plan/PLAN-DE-PRUEBAS.md`](../plan/PLAN-DE-PRUEBAS.md) |
+| La matriz de pruebas QA | [`plan/QA-PRUEBAS.md`](../plan/QA-PRUEBAS.md) |
+| Los bugs conocidos | [`plan/BUGS.md`](../plan/BUGS.md) |
+| La salida a staging | [`operations/CHECKLIST-SALIDA-STAGING.md`](../operations/CHECKLIST-SALIDA-STAGING.md) |
+| El plan de despliegue | [`operations/PLAN-DE-DESPLIEGUE.md`](../operations/PLAN-DE-DESPLIEGUE.md) |

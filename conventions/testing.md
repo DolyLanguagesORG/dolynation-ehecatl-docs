@@ -68,17 +68,54 @@ Tests de regresión críticos (NO romper):
 
 ## Cobertura
 
-Hoy no hay umbral numérico. Se recopila coverage al correr
-`npm run test:cov` pero no se exige % mínimo. La política es **revisión
-manual** hasta tener base más grande.
+### Backend: sí hay umbral, y es de 70 %
 
-Cuando se introduzca umbral (recomendado para 2026), los mínimos sugeridos
-son:
+El backend **sí** exige un mínimo de cobertura, y lo hace el propio Jest:
+`jest.config.ts` declara
 
-- Statements / Branches / Functions: **70%**
-- Lines: **75%**
+```ts
+coverageThreshold: {
+  global: {
+    lines: 70,
+    statements: 70,
+  },
+},
+```
 
-Aplicable solo a `src/` (no contar `main.ts` ni specs).
+`npm run test:cov` (`jest --coverage`) corre las unitarias **y verifica el
+umbral**: si la cobertura baja del 70 % de líneas o de sentencias, el
+comando sale con error y el CI (`unit-and-static`, en `ci-backend.yml`) se
+queda en rojo. El umbral aplica solo a `src/`: quedan fuera `main.ts` y los
+propios `*.spec.ts`.
+
+> Los umbrales sugeridos en la plantilla (`70 %` de statements, branches y
+> functions; `75 %` de lines) **no son los que se aplican**: los que valen
+> son los de `jest.config.ts`, y son `70 %` de líneas y de sentencias.
+
+### Frontend: se mide y se publica, todavía no bloquea
+
+El frontend (`dolynation-tonatiuh-front`) **no** tiene umbral. Su
+`jest.config.mjs` define qué se mide (`collectCoverageFrom`, limitado a
+`src/lib`, `src/context`, los componentes de `auth` y `study` y los hooks de
+`use-*` de `src/app`), y el job `unit` de `ci-frontend.yml` publica el
+resultado: imprime el resumen en el log y sube el artefacto
+`frontend-coverage` con 14 días de retención.
+
+La cobertura medida es hoy de **67.25 % de sentencias y 68.67 % de
+líneas**: por debajo del 70 % que exige el backend. Por eso el frontend
+**mide y publica, pero no bloquea** — un umbral del 70 % dejaría el CI en
+rojo de inmediato. Medir es el paso previo a poder exigirlo.
+
+Los dos repositorios publican su cobertura, pero cada uno con su regla:
+
+| | Cómo se mide | Umbral | Artefacto | Retención |
+| --- | --- | --- | --- | --- |
+| Backend | `npm run test:cov` | **70 %** de líneas y sentencias (bloquea) | `backend-coverage` | 7 días |
+| Frontend | `npm test -- --coverage` | Ninguno (mide y publica) | `frontend-coverage` | 14 días |
+
+El plan completo de pruebas (tipos, herramientas, criterios de entrada y
+salida y responsables) está en
+[`plan/PLAN-DE-PRUEBAS.md`](../plan/PLAN-DE-PRUEBAS.md).
 
 ## Mocks
 

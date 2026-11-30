@@ -1,26 +1,86 @@
 # Plan de despliegue — DolyNation
 
-Este documento describe **cómo se despliegan los 3 entornos** de DolyNation
-(desarrollo, staging y producción) sobre un **servidor único** (self-host), con
-los secretos gestionados en **GitHub Environments**. Es una **propuesta**: la
-implementación todavía no está hecha.
+Este documento describe **cómo se despliegan los 4 entornos** de DolyNation
+(desarrollo, rehearsal, staging y producción) sobre un **servidor único**
+(self-host), con los secretos gestionados en **GitHub Environments**.
 
 > Para el pipeline completo de CI/CD y versionado, ver
 > [CI-CD-Y-VERSIONADO.md](./CI-CD-Y-VERSIONADO.md). Para las reglas de ramas,
 > commits y PR, ver [FLUJO-DE-TRABAJO.md](./FLUJO-DE-TRABAJO.md).
 
+## El entorno de entrega es staging
+
+**El ambiente donde se entrega y se evalúa el proyecto es `staging`, real y
+funcionando.** No es un «casi producción» ni una maqueta: es la misma
+arquitectura que producción, con los mismos contenedores, el mismo proxy y la
+misma base de datos, alimentada con **datos de prueba**.
+
+| | |
+| --- | --- |
+| **Aplicación** | `https://stagingplay.dolynation.app` |
+| **Landing** | `https://staging.dolynation.app` |
+| **Dónde vive** | El mismo servidor, en `/srv/doly/staging`, puertos `57020`–`57023` |
+| **Cómo se despliega** | Docker + `docker-compose.env.yml` de `dolynation-tlalli-infra`, con las imágenes del manifiesto `versions.yml` |
+| **Base de datos** | **PostgreSQL 15**, con el schema de `database/postgres/01-init.sql` aplicado por `scripts/apply-schema.sh` en cada deploy |
+| **TLS** | **HTTPS** con el **Origin Certificate de Cloudflare**: Cloudflare termina el TLS con el navegador y se cifra otra vez, con su propio certificado, hasta nginx |
+| **Proxy** | **nginx** delante, que es lo único que escucha en la red. Los contenedores escuchan **solo en `127.0.0.1`** |
+| **Cómo se llega a él** | Es la `rc-<version>` cortada, desplegada en **rehearsal** primero y, si su smoke test pasa en verde, en **staging**, donde vuelve a validarse con su smoke test |
+
+### Por qué staging y no producción
+
+**Producción está reservada y sin datos de prueba.** Es una decisión de
+alcance y de presupuesto, y tiene tres razones que se sostienen juntas:
+
+1. **El presupuesto del proyecto es el de un servidor propio.** El
+   anteproyecto (§14) justifica el *self-hosting* justamente por el control
+   de los costos operativos. Un segundo ambiente con datos reales sería un
+   servidor más (o una instancia más) y, con el presupuesto del proyecto, no
+   cabe. Staging reutiliza el **mismo** servidor, los **mismos** contenedores y
+   los **mismos** puertos base: el costo marginal de tener staging es
+   prácticamente cero, y el de tener producción con datos de prueba sería el
+   de un entorno más.
+2. **Los datos de prueba no se mezclan con los reales.** En staging se
+   registran cuentas de prueba, se paga con la tarjeta de prueba `4242…` y se
+   generan lecturas sin restricción. En producción eso no puede pasar: el
+   ambiente está para usuarios reales y sus datos reales.
+3. **El gate de `main` hace imposible saltárselo.** El ruleset
+   `proteccion main` exige un **deployment exitoso del environment
+   `staging`** para ese commit: sin staging en verde, GitHub no deja mergear
+   a `main`. La promoción no es una decisión de una persona, es una
+   condición técnica.
+
+Además, **el despliegue a producción no es automático**: `deploy-prod` es
+`workflow_dispatch` y espera los 2 revisores del environment `prod` (sin
+autoaprobación). Mergear el PR a `main` **no publica nada**: publicar es un
+acto aparte y deliberado.
+
+### Qué se verifica en staging
+
+El recorrido completo de la entrega está en el
+[checklist de salida a staging](./CHECKLIST-SALIDA-STAGING.md): una persona
+lo recorre, lo firma, y solo entonces se abre el PR de `rc-<version>` a
+`main`. Ahí está la matriz de QA funcional
+([`plan/QA-PRUEBAS.md`](../plan/QA-PRUEBAS.md), `TC-001`–`TC-020`) y el
+índice de bugs conocidos ([`plan/BUGS.md`](../plan/BUGS.md)).
+
+> **Los pagos no se prueban en `dev`.** La red de desarrollo está aislada
+> detrás de WireGuard y Stripe no puede entregar webhooks entrantes a
+> `devapi`; por eso `dev` corre con `BILLING_PROVIDER=manual` y la pasarela
+> real se prueba en staging (o en local con `stripe listen`).
+
 ## Decisiones tomadas
 
 | Tema | Decisión |
 | --- | --- |
-| Servidor | **Uno solo** aloja los 3 entornos (por directorio y puertos) |
+| Servidor | **Uno solo** aloja los 4 entornos (por directorio y puertos) |
 | Puertos | **≥ 55000** y < 65535 |
-| Secretos | **GitHub Environments** (`desarrollo`, `staging`, `produccion`); ningún valor sensible en el repo |
+| Secretos | **GitHub Environments** (`desarrollo`, `rehearsal`, `staging`, `prod`); ningún valor sensible en el repo |
 | Llave SSH | **Con passphrase**, cargada en un **agente SSH** durante el job (el runner no es interactivo) |
 | Usuario de despliegue | **`ddeploy`**, sin sudo ni shell interactivo; su `authorized_keys` usa `restrict` (sin forwarding, sin PTY) |
 | Publicación | **nginx** delante, con **Origin Certificate** de Cloudflare. Los contenedores escuchan **solo en `127.0.0.1`** |
 | Merge | **Solo squash** (ya forzado por los rulesets) |
 | `rc-<version>` | **No es un entorno**: rama/estado efímero y *single-flight* |
+| Entrega y evaluación | **Staging** (el ambiente real de la entrega); producción reservada y sin datos de prueba |
 
 ### El servidor de desarrollo
 
@@ -116,10 +176,14 @@ y no depende de que nadie se acuerde.
 
 | Ambiente | Directorio | Puertos | Sale a internet |
 | --- | --- | --- | --- |
-| Desarrollo | `/srv/doly/dev` | 57010-57012 | sí (`devplay`, `devapi`, `dev`) |
-| Rehearsal | `/srv/doly/rehearsal` | 57040-57042 | no |
-| Staging | `/srv/doly/staging` | 57020-57022 | sí (`stagingplay`, `staging`) |
-| Producción | `/srv/doly/prod` | 57030-57032 | sí (`play.dolynation.app`, `dolynation.app`, `www`) |
+| Desarrollo | `/srv/doly/dev` | 57010-57013 | sí (`devplay`, `devapi`, `dev`) |
+| Rehearsal | `/srv/doly/rehearsal` | 57040-57043 | no |
+| Staging | `/srv/doly/staging` | 57020-57023 | sí (`stagingplay`, `staging`) |
+| Producción | `/srv/doly/prod` | 57030-57033 | sí (`play.dolynation.app`, `dolynation.app`, `www`) |
+
+> Los cuatro ambientes usan la **misma** imagen de **PostgreSQL 15** y el
+> mismo `docker-compose.env.yml`; lo que cambia son los puertos, el
+> directorio y el nombre del proyecto de compose.
 
 ### Verificación del despliegue
 
@@ -140,7 +204,8 @@ despliegue a ciegas.
 > *reemplaza* a los del padre).
 
 Lo que no se puede automatizar (que la lectura generada tenga sentido, que el
-diseño se vea bien) lo verifica una persona con el checklist de salida.
+diseño se vea bien) lo verifica una persona con el
+[checklist de salida a staging](./CHECKLIST-SALIDA-STAGING.md).
 
 ## Entornos y puertos
 
