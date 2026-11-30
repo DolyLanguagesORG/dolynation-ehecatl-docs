@@ -126,12 +126,12 @@ archivo, sin plugins y sin exportar imágenes.
 
 ## Estado del proyecto
 
-- Backend (`dolynation-atl-back`): activo en `develop` (`v1.1.0`, **19 módulos** + recuperación multi-canal).
-- Frontend web (`dolynation-tonatiuh-front`): activo en `develop` (`v2.2.0`, Next.js `16.4.6`).
-- Infraestructura (`dolynation-tlalli-infra`): activa en `develop` (`v0.23.0`, schema de **24 tablas / 301 columnas**).
-- Landing pública (`dolynation-tetl-landing`): activa en `dev` y `staging`.
-- Staging actual (`https://stagingplay.dolynation.app`): corriendo **`v2.0.0`** (despliegue `v2.x` pendiente de corte final del equipo).
-- Mobile: pausado (fuera del alcance web `v2.x`).
+- Backend (`dolynation-atl-back`): activo en `develop` (`v1.2.1`, **19 módulos** + recuperación multi-canal).
+- Frontend web (`dolynation-tonatiuh-front`): activo en `develop` (`v2.3.0`, Next.js `16.4.6`).
+- Infraestructura (`dolynation-tlalli-infra`): activa en `develop` (`v0.24.0`, schema de **24 tablas / 301 columnas**).
+- Landing pública (`dolynation-tetl-landing`): activa en `dev` y `staging` (`v0.5.1`).
+- Staging actual (`https://stagingplay.dolynation.app`): corriendo **`v2.3.0`** en vivo (`rc-2.3.0`, API `v1.2.1`, `GET /api/v1/health/ready` → `200`, Twilio Verify v2 + Turnstile + PWA verificados).
+- Mobile: pausado (fuera del alcance web `v2.3.0`).
 - La planificación vive en GitHub: [Project con Kanban y Timeline](https://github.com/orgs/DolyLanguagesORG/projects/1).
 
 ## Licencia

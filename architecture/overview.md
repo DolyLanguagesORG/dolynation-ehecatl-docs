@@ -1,6 +1,6 @@
 # Arquitectura — overview
 
-Cómo está organizado el backend (`dolynation-atl-back v1.1.0`) y cómo fluye un
+Cómo está organizado el backend (`dolynation-atl-back v1.2.1`) y cómo fluye un
 request desde que llega al servidor hasta que vuelve la respuesta.
 
 ## Vista de módulos

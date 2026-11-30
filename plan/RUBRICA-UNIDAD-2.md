@@ -12,7 +12,7 @@
 | Programa | Ingeniería en Desarrollo y Gestión de Software |
 | Grado y sección | 9 · A |
 | Profesor | Jesús Del Toro Robledo |
-| Entrega | `v1.0.0` el 10 de diciembre de 2026 |
+| Entrega | Meta final `10 de diciembre de 2026` · **Candidata en staging: `v2.3.0`** (`rc-2.3.0`) |
 | Repositorio principal | [`dolynation-ehecatl-docs`](https://github.com/DolyLanguagesORG/dolynation-ehecatl-docs) |
 
 ---
@@ -110,7 +110,7 @@ commits estructurados y participación colaborativa del equipo.
 | Evidencia | Dónde |
 | --- | --- |
 | Repositorios activos | [Los 4 repos de la organización](https://github.com/DolyLanguagesORG) |
-| Releases publicadas | `v0.1.0` (docs, backend, infra) y `v0.1.1` (frontend) |
+| Releases publicadas | Históricas U2 (`v0.1.0` / `v0.1.1`) · Pre-releases vigentes en staging **`v2.3.0`** (`front`), **`v1.2.1`** (`back`), **`v0.24.0`** (`infra`) |
 | Commits estructurados | [Conventional Commits](https://www.conventionalcommits.org/es/) en todos los repos |
 | Colaboración del equipo | PRs de los 4 desarrolladores + `CODEOWNERS` con 2 owners por ruta |
 | Planificación viva | [Project de la organización](https://github.com/orgs/DolyLanguagesORG/projects/1) con 66 issues |
@@ -140,15 +140,18 @@ restricciones, llaves primarias y foráneas y descripciones claras. Las
 **24 tablas** actuales coinciden **campo por campo** con el diagrama
 entidad-relación y el SQL (`01-init.sql`).
 
-### 10. Recuperación de contraseñas multi-canal (Entrega de proyecto, Criterio 12) — ✅ Implementado en desarrollo
+### 10. Recuperación de contraseñas multi-canal (Entrega de proyecto, Criterio 12) — ✅ Desplegado en staging (`v2.3.0`)
 
-Implementación desacoplada y probada en desarrollo para los **4 canales**
-exigidos en rúbrica (correo electrónico Brevo SMTP, pregunta secreta con hash
-Argon2id en tiempo constante, mensaje **SMS** y **llamada telefónica** vía
-`PhoneRecoveryProvider` con soporte **Twilio Verify v2** / fallback TwiML en
-`staging`/`prod` y proveedor `mock` en desarrollo y CI). La validación manual
-con credenciales reales de Twilio Trial queda pendiente de autorización de
-despliegue en `staging`.
+Implementación desacoplada y verificada para los **4 canales** exigidos en
+rúbrica (correo electrónico Brevo SMTP, pregunta secreta con hash Argon2id en
+tiempo constante, mensaje **SMS** y **llamada telefónica** vía
+`PhoneRecoveryProvider` con **Twilio Verify v2** / fallback TwiML en `staging`
+y `prod`, y proveedor `mock` en desarrollo y CI). Desplegada en vivo sobre
+[`https://stagingplay.dolynation.app`](https://stagingplay.dolynation.app)
+(`v2.3.0` / `v1.2.1`, esquemas `01-init.sql` y `02-password-recovery.sql`,
+rutas OpenAPI y vistas `/profile` + `/forgot-password` verificadas en vivo),
+lista para la demostración interactiva de entrega con el número verificado en
+Twilio Trial.
 
 | Evidencia | Dónde |
 | --- | --- |

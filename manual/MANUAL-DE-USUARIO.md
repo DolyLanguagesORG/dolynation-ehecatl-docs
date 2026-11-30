@@ -1,6 +1,6 @@
 # Manual de usuario — DolyNation
 
-Guía para usar DolyNation **`v2.x`**, paso a paso y con capturas: desde crear tu
+Guía para usar DolyNation **`v2.3.0`** (`staging` y próxima liberación), paso a paso y con capturas: desde crear tu
 cuenta hasta activar verificación en dos pasos (MFA), controlar dispositivos,
 leer incluso sin conexión (PWA), consultar palabras, evaluar tu comprensión,
 estudiar con amigos y administrar la plataforma.
@@ -11,9 +11,10 @@ estudiar con amigos y administrar la plataforma.
 >
 > **Nota:** las capturas base se tomaron de `v1.0.0` con datos de ejemplo (la
 > estudiante *Ana Torres*, su amigo *Carlos López* y una cuenta de
-> administración) y el manual incorpora además las funciones de **`v2.x`**
-> (MFA TOTP, multisesiones, modo PWA sin conexión, recorridos guiados y acceso
-> a `staging`). Ningún nombre, correo ni lectura es real.
+> administración) y el manual incorpora además las funciones vigentes en
+> **`v2.3.0`** (recuperación multi-canal por correo/pregunta/SMS/llamada, MFA
+> TOTP, multisesiones por dispositivo, modo PWA sin conexión, recorridos guiados
+> y acceso a `staging`). Ningún nombre, correo ni lectura es real.
 
 ## Contenido
 
@@ -686,13 +687,13 @@ para iniciar o repetir recorridos paso a paso:
 ## 16. Acceso al ambiente de demostración (`staging`)
 
 Para evaluación académica y pruebas controladas en vivo, la plataforma cuenta
-con un ambiente público de demostración en **`staging`** (separado de
+con un ambiente público de demostración en **`staging` (`v2.3.0`)** (separado de
 producción):
 
 | Recurso | URL de acceso | Uso |
 | --- | --- | --- |
-| **Landing pública (`staging`)** | <https://staging.dolynation.app> | Presentación del producto y enlace directo a la app |
-| **Aplicación web (`staging`)** | <https://stagingplay.dolynation.app> | Flujo completo: registro/login, MFA, lecturas, PWA, amigos, panel admin y Stripe en modo prueba |
+| **Landing pública (`staging`)** | <https://staging.dolynation.app> | Presentación del producto (`v0.5.1`) y enlace directo a la app |
+| **Aplicación web (`staging`)** | <https://stagingplay.dolynation.app> | Flujo completo **`v2.3.0`**: registro/login, MFA TOTP, multisesiones, recuperación por correo/pregunta/SMS/llamada (Twilio Verify v2), lecturas, PWA offline verificada, amigos, panel admin y Stripe en modo prueba |
 
 Para evaluar la plataforma en `staging`, crea una cuenta con un correo
 accesible para completar la verificación (o accede con Google/Microsoft OAuth) y
