@@ -15,6 +15,14 @@ Planificación del producto y seguimiento del trabajo.
   suspense tras la auditoría, con responsable y prioridad.
 - [QA-PRUEBAS.md](./QA-PRUEBAS.md) — **matriz de pruebas QA (`TC-001`–`TC-020`)**:
   casos por flujo para validar `dev` (VPN) y `staging`.
+- [PLAN-DE-PRUEBAS.md](./PLAN-DE-PRUEBAS.md) — **el plan de pruebas**: qué se
+  prueba y con qué herramientas, los tipos de prueba, los criterios de
+  entrada y salida, y la tabla de responsables (los cinco integrantes).
+- [RIESGOS-Y-SCRUM-POR-SPRINTS.md](./RIESGOS-Y-SCRUM-POR-SPRINTS.md) — **los
+  riesgos y el Scrum por sprint**: cómo evolucionó la matriz `R1`–`R16` del
+  anteproyecto, los riesgos que aparecieron durante la ejecución (Stripe,
+  OAuth, PWA offline, seguridad), la Definition of Done del equipo y el
+  resumen de las ceremonias con su evidencia.
 - [BUGS.md](./BUGS.md) — **índice de bugs conocidos (`BUG-001`...)**: ID estable,
   severidad, entorno y enlace a cada issue. Se regenera automáticamente.
 - [PLAN-TOUR.md](./PLAN-TOUR.md) — **el tour de la app**: los recorridos

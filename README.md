@@ -52,11 +52,12 @@ en este repositorio:
 | Documento | Qué contiene |
 | --- | --- |
 | **[Flujo de trabajo](./operations/FLUJO-DE-TRABAJO.md)** | Ramas, tablero, CODEOWNERS, dependencias, releases y qué reglas bloquean de verdad |
-| **[Cómo hacer un Pull Request](./operations/COMO-HACER-UN-PR.md)** | Paso a paso: rama, checks, `Closes #N` y troubleshooting |
+| **[Cómo hacer un Pull Request](./operations/COMO-HACER-UN-PR.md)** | Paso a paso: rama, checks, `Closes #N`, resolución de conflictos y troubleshooting |
 | **[CI/CD y versionado](./operations/CI-CD-Y-VERSIONADO.md)** | Entornos, `rc`, cascada de releases, versionado y deploy |
 | **[Justificación de la plataforma](./operations/JUSTIFICACION-GITHUB.md)** | Por qué **Git** y **GitHub**: criterios, alternativas descartadas y límites reales |
 | **[Flujo de release](./operations/FLUJO-DE-RELEASE.md)** | El mapa del proyecto: de un PR a producción, los ambientes, las `rc-*` y los frenos |
-| **[Plan de despliegue](./operations/PLAN-DE-DESPLIEGUE.md)** | Los ambientes, puertos, secretos y flujo de despliegue |
+| **[Plan de despliegue](./operations/PLAN-DE-DESPLIEGUE.md)** | Los ambientes, puertos, secretos y flujo de despliegue. Por qué **staging es el entorno de entrega** |
+| **[Checklist de salida a staging](./operations/CHECKLIST-SALIDA-STAGING.md)** | La lista que decide si una versión pasa de staging a producción |
 | **[Integración Stripe Frontend](./operations/INTEGRACION-STRIPE-FRONTEND.md)** | Contrato `/api/v1/billing/*`, UI Blanco y Negro con Elements y flujos in-app |
 
 ### Índice de evidencias de la Unidad 2
@@ -107,6 +108,8 @@ archivo, sin plugins y sin exportar imágenes.
 | **[Cronograma](./plan/cronograma.md)** | Los 5 sprints, sus fechas, responsables y entregables |
 | **[Conformidad con la rúbrica](./plan/RUBRICA-UNIDAD-2.md)** | Índice de evidencias de la Unidad 2, criterio por criterio |
 | **[Plan y seguimiento](./plan/PLAN-Y-SEGUIMIENTO.md)** | El orden de trabajo, las dependencias y cómo justificar atrasos |
+| **[Riesgos y Scrum por sprint](./plan/RIESGOS-Y-SCRUM-POR-SPRINTS.md)** | La evolución de la matriz de riesgos `R1`–`R16`, la Definition of Done y las ceremonias |
+| **[Plan de pruebas](./plan/PLAN-DE-PRUEBAS.md)** | Qué se prueba, con qué herramientas, y quién prueba cada cosa |
 | **[Decisiones](./decisions/README.md)** | Los ADR con contexto, alternativas y consecuencias, y las decisiones pendientes |
 | **[Matriz QA (`v0.15.0`)](./plan/QA-PRUEBAS.md)** | Casos de prueba `TC-001`–`TC-020` para validar `dev` (VPN) y `staging` |
 | **[Bugs conocidos (`BUG-001`)](./plan/BUGS.md)** | Índice centralizado de bugs (`BUG-NNN`), severidad, entorno y enlaces a issues |

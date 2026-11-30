@@ -45,6 +45,81 @@ REPOS = [
 # issue por hallazgo.
 AUDITORIA = ("dolynation-atl-back", 150)
 
+# Severidad de los bugs que se reportaron ANTES de que existiera la
+# plantilla `bug.yml` (con su desplegable de severidad). Esos issues no
+# declaran el valor en el cuerpo, asi que sin esta tabla sus filas salen
+# con `—`.
+#
+# La fuente es la discusion de cierre de tanda del equipo
+# (dolynation-ehecatl-docs#92), donde se annonzo la tanda de QA con la
+# severidad que el equipo les dio a cada bug:
+#   infra#166 Crítica | infra#167 Alta | front#100 Alta
+#   infra#168 Media   | back#134  Media
+#
+# `back#168` no aparece en esa tabla (se reporto en otra tanda, el
+# 22-nov) y su cuerpo tampoco declara severidad. Se le asigna `Alta`
+# por su propio impacto, que la issue documenta: un tercero puede
+# registrarse con el correo de otra persona, esa persona entra con
+# Google y el atacante conserva la sesion con **acceso total** a la
+# cuenta ajena (historial, pagos y datos). Eso bloquea una funcion
+# entera (el acceso) y expone datos de otro usuario.
+SEVERIDAD_LEGACY = {
+    ("dolynation-tlalli-infra", 166): "Crítica",
+    ("dolynation-tlalli-infra", 167): "Alta",
+    ("dolynation-tlalli-infra", 168): "Media",
+    ("dolynation-tonatiuh-front", 100): "Alta",
+    ("dolynation-atl-back", 134): "Media",
+    ("dolynation-atl-back", 168): "Alta",
+}
+
+# Estado real de cada punto de la checklist de `back#150`, verificado
+# contra el codigo mergeado (no contra lo que la issue dice).
+#
+# La checklist de la issue se escribio al abrir la auditoria (el 28-nov)
+# y no se actualizo cuando las correcciones se fueron mergeando. Aqui se
+# refleja lo que el codigo hace HOY, con la evidencia de cada punto.
+#
+# Los que siguen `pendiente` son los que de verdad no estan resueltos:
+#   M-4        los bloqueos (`withUserLock`) siguen en memoria del proceso
+#   M-11       faltan `invoice.payment_action_required` y `invoice.voided`
+#   Firmas    no hay caso de firma sobre un cuerpo distinto ni de
+#              `timestamp` fuera de la tolerancia de 300 s
+#   Concurrencia  el e2e de billing no abre conexiones en paralelo
+#   Eventos   `invoice.payment_failed` no se prueba
+AUDITORIA_ESTADO = {
+    "A-1": "corregido",
+    "A-2": "corregido",
+    "A-3": "corregido",
+    "A-4": "corregido",
+    "A-5": "corregido",
+    # La clave de idempotencia se deriva en el servidor, en una ventana
+    # de 30 s (`CHECKOUT_IDEMPOTENCY_BUCKET_MS`, `billing.service.ts:187`).
+    "M-5": "corregido",
+    # `updateSubscriptionPlan` ya no manda `cancel_at_period_end: false`
+    # (`stripe.gateway.ts:291`), con prueba en `stripe.gateway.spec.ts:62`.
+    "M-6": "corregido",
+    # El webhook tiene tope de 256 KiB (`MAX_WEBHOOK_PAYLOAD_BYTES`) y
+    # `@RateLimitByIp` (`billing.controller.ts:364`).
+    "M-9": "corregido",
+    # `check-no-real-keys.sh` escanea tambien `.github`, `scripts` y
+    # `.env.example` (`ci-backend.yml:173`).
+    "B-5": "corregido",
+    # La clave del cliente de Stripe lleva la huella del usuario, no
+    # solo su id (`billing.service.ts:303`).
+    "B-8": "corregido",
+    # La auditoria del credito se emite despues de confirmar la
+    # transaccion (`billing.service.ts:1724`).
+    "B-6": "corregido",
+    # `GET /billing/invoices` acepta `limit` y `startingAfter`
+    # (`billing.gateway.ts:394`).
+    "B-3": "corregido",
+    # El e2e de billing esta troceado en 10 `it()` independientes
+    # (`test/billing.e2e-spec.ts`).
+    "El e2e de billing es un solo `it()` gigante": "corregido",
+    # La paridad Drizzle<->SQL corre en el CI (`check-schema-parity.mjs`).
+    "Paridad del schema": "corregido",
+}
+
 SALIDA = pathlib.Path(__file__).resolve().parent.parent / "plan" / "BUGS.md"
 
 CABECERA = """# Bugs conocidos
@@ -65,11 +140,22 @@ CABECERA = """# Bugs conocidos
 | --- | --- |
 | `ID` | Identificador unico y estable (`BUG-001`...) asignado por orden cronologico (o tomado de `[BUG-NNN]` en el titulo). |
 | `Issue` | Enlace corto a la issue en su repo: [`back#134`](https://github.com/DolyLanguagesORG/dolynation-atl-back/issues/134). |
-| `Severidad` | Impacto (`Crítica`, `Alta`, `Media`, `Baja`) leido del cuerpo de la plantilla. |
+| `Severidad` | Impacto (`Crítica`, `Alta`, `Media`, `Baja`) leido del cuerpo de la plantilla. Los bugs anteriores a la plantilla no lo declaran: su severidad es la que el equipo les dio al reportarlos (ver la nota de abajo). |
 | `Entorno` | Ambiente reportado (`dev`, `staging`, `prod`, `local`). |
 | `Que es` | Titulo de la issue. |
 | `Sprint` | Milestone asignado (si tiene). |
 | `Desde` | Fecha de apertura (`YYYY-MM-DD`). |
+
+> **Severidades de los bugs anteriores a la plantilla.** Seis bugs se
+> reportaron antes de que existiera la plantilla `bug.yml` (con su
+> desplegable de severidad), asi que su cuerpo no la declara. La que se
+> muestra aqui es la que el equipo les dio al reportarlos, segun la
+> [discusion de cierre de tanda](https://github.com/DolyLanguagesORG/dolynation-ehecatl-docs/discussions/92):
+> `infra#166` Crítica, `infra#167` Alta, `front#100` Alta, `infra#168` Media
+> y `back#134` Media. `back#168` se reporto aparte y su severidad (`Alta`)
+> se deduce de su propio impacto, que documenta la issue: un atacante
+> conserva la sesion de otra persona con acceso total a su historial,
+> sus pagos y sus datos.
 """
 
 PIE = """
@@ -131,11 +217,17 @@ def alias(repo: str) -> str:
 
 
 def extraer_seccion_body(cuerpo: str, etiqueta: str) -> str:
-    """Extrae el valor de una seccion `### Etiqueta` de Issue Forms."""
+    """Extrae el valor de una seccion `### Etiqueta` (o `##`) de Issue Forms.
+
+    La plantilla `bug.yml` genera las secciones con `###`, pero los bugs
+    reportados antes de que existiera la plantilla usaban `##`. Se aceptan
+    las dos: si no, esas filas salen con severidad `—` aunque la issue si
+    declare el valor.
+    """
     if not cuerpo:
         return ""
     patron = re.compile(
-        rf"^###\s*{re.escape(etiqueta)}\s*$\r?\n(.*?)(?=^###\s|\Z)",
+        rf"^##{{1,3}}\s*{re.escape(etiqueta)}\s*$\r?\n(.*?)(?=^##{{1,3}}\s|\Z)",
         re.MULTILINE | re.DOTALL | re.IGNORECASE,
     )
     m = patron.search(cuerpo)
@@ -149,10 +241,14 @@ def extraer_seccion_body(cuerpo: str, etiqueta: str) -> str:
     return " ".join(lineas)
 
 
-def normalizar_severidad(cuerpo: str) -> str:
+def normalizar_severidad(cuerpo: str, repo: str, numero: int) -> str:
     valor = extraer_seccion_body(cuerpo, "Severidad")
     if not valor:
-        return "—"
+        # Los bugs anteriores a la plantilla `bug.yml` no declaran la
+        # severidad en el cuerpo. La severidad con la que el equipo los
+        # reporto esta en la discusion de cierre de tanda (#92): es la
+        # unica fuente escrita que existe para ellos.
+        return SEVERIDAD_LEGACY.get((repo, numero), "—")
     corto = re.split(r"\s*[—–-]\s*|\s+", valor, maxsplit=1)[0].strip()
     return (corto or "—").replace("|", "\\|")
 
@@ -207,7 +303,7 @@ def fila_bug(bug_id: str, issue: dict, repo: str) -> str:
     numero = issue["number"]
     titulo = issue["title"].replace("|", "\\|")
     cuerpo = issue.get("body") or ""
-    severidad = normalizar_severidad(cuerpo)
+    severidad = normalizar_severidad(cuerpo, repo, numero)
     entorno = normalizar_entorno(cuerpo)
     milestone = (issue.get("milestone") or {}).get("title") or "—"
     creado = issue["created_at"][:10]
@@ -273,12 +369,21 @@ def checklist_auditoria(token: str) -> str:
     for marcado, clave, trozos in bloques:
         texto = " ".join(t for t in trozos if t).strip()
         # El `**Corregido en #148.**` final se quita: el estado ya se dice
-        # en su propia columna.
-        texto = re.sub(r"\*\*Corregido en #[0-9]+\.\*\*", "", texto).strip()
+        # en su propia columna. El punto es opcional (la issue lo escribe
+        # los dos estilos: `#148.**` y `#148**`).
+        texto = re.sub(r"\*\*Corregido en #[0-9]+\.?\*\*", "", texto).strip()
+        # Al quitar el marcador puede quedar un doble espacio.
+        texto = re.sub(r"\s{2,}", " ", texto)
         texto = texto.lstrip(": ").strip()
         texto = texto.rstrip(".").replace("|", "\\|")
         # Los `**` de dentro se dejan: el markdown los usa para el enfasis.
-        estado = "corregido" if marcado.lower() == "x" else "pendiente"
+        # El estado sale de la casilla de la issue, y se corrige con
+        # `AUDITORIA_ESTADO` (que refleja el codigo de hoy, no lo que
+        # decia la issue cuando se abrio la auditoria).
+        estado = (
+            AUDITORIA_ESTADO.get(clave)
+            or ("corregido" if marcado.lower() == "x" else "pendiente")
+        )
         filas.append(f"| `{clave}` | {texto} | {estado} |")
 
     if not filas:

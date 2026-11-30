@@ -438,6 +438,129 @@ exactamente qué te estás saltando.
 > frontend), así que solo funciona si commiteas **desde la raíz de ese repo**.
 > En `infra` y `docs`, que no tienen husky, no hay validación local de mensajes.
 
+## Resolver conflictos
+
+Un conflicto aparece cuando `develop` cambió en un fichero que tu rama
+también tocó. Git lo marca y te deja elegir.
+
+### 1. Trae lo último de `develop`
+
+```bash
+git fetch origin
+```
+
+`fetch` **no** toca tu rama: solo descarga. Es el primer paso siempre,
+porque sin él, estás resolviendo contra una versión antigua de `develop`.
+
+### 2. Elige: rebase o merge
+
+| | `git rebase origin/develop` | `git merge origin/develop` |
+| --- | --- | --- |
+| Qué hace | **Reescribe** tus commits, poniéndolos encima de `develop` | Crea un commit de merge con los dos lados |
+| Historial | Lineal, como el de `develop` | Un commit extra de merge |
+| **En este proyecto** | **Es la opción recomendada**: el repositorio trabaja con squash y `required_linear_history`, y un rebase deja la historia limpia | Se puede, pero el commit de merge se queda en la rama hasta el squash |
+| Cuándo encaja | Tu rama es tuya y el PR todavía no tiene revisores | Hay gente revisando tu rama y no quieres que sus referencias cambien |
+
+> El *merge* de `develop` en tu rama **tampoco rompe** el squash final: al
+> mergear el PR, GitHub colapsa todo en un commit. Pero mientras tanto
+> tu rama tiene un commit que no aporta nada.
+
+```bash
+# Opción A (recomendada)
+git rebase origin/develop
+
+# Opción B (merge)
+git merge origin/develop
+```
+
+### 3. Resuelve los marcadores
+
+Git deja el conflicto marcado en el fichero:
+
+```text
+<<<<<<< HEAD
+la versión del lado HEAD en este paso
+=======
+la versión entrante
+>>>>>>> <commit o rama>
+```
+
+**No dejes los marcadores en el fichero**: son texto plano y romperían el
+build.
+
+Hay tres formas de resolver, y se eligen **por archivo**, no necesariamente igual en todo el repositorio (o editando bloque por bloque):
+
+```bash
+# 1. Quedarte con la versión de tu rama (en merge) / base (en rebase)
+git checkout --ours <fichero>
+
+# 2. Quedarte con la versión entrante (en merge = develop; en rebase = tu commit)
+git checkout --theirs <fichero>
+
+# 3. Editar el fichero a mano y dejar el resultado
+#    (borra los tres marcadores y deja lo que quieras)
+```
+
+> **Ojo con `--ours` y `--theirs` durante un rebase**: al hacer
+> `git rebase origin/develop`, Git reproduce tus commits sobre `origin/develop`,
+> de modo que **`--ours` es `origin/develop` (la base sobre la que rebasas)
+> y `--theirs` es tu commit** — al revés que en `git merge origin/develop`,
+> donde `--ours` es tu rama y `--theirs` es `develop`. Si dudas, edita el
+> fichero a mano: es lo más seguro.
+
+Lo que suele aplicar en este proyecto:
+
+- **Ficheros de documentación** (`*.md`): casi siempre gana `develop`, porque
+  es donde se actualiza el estado real del proyecto. Tu trozo se reescribe
+  encima.
+- **`package-lock.json` y ficheros generados**: se **descartan** los cambios
+  en conflicto y se regeneran (`npm ci`), nunca se resuelven a mano.
+- **Código (`src/`)**: hay que mirar los dos lados. Si `develop` cambió una
+  línea cerca de la tuya, el conflicto es real y hay que decidir.
+
+### 4. Comprobado y subido
+
+```bash
+# Qué queda por resolver
+git status
+
+# El diff de lo que estás combinando
+git diff
+
+# Marcar como resuelto (por fichero)
+git add <fichero>
+
+# Continuar (rebase) o terminar el merge
+git rebase --continue
+# o
+git commit
+
+# Si te has liado y quieres volver atrás
+git rebase --abort
+```
+
+**Pruebas antes de subir.** Un conflicto se resuelve mirando dos versiones de
+un fichero; se **verifica** ejecutando las pruebas:
+
+```bash
+npm run verify        # en el repo que estés tocando
+```
+
+Si `npm run verify` falla, el conflicto **no** estaba bien resuelto: casi
+siempre es un fichero que compila pero que deja la lógica a medias.
+
+Después:
+
+```bash
+# Con rebase, la rama se reescribió: hay que subirla con force
+git push --force-with-lease
+```
+
+> **`--force-with-lease` y no `--force` a secas.** El primero **falla** si
+> alguien ha subido algo a tu rama mientras resolvías; el segundo lo
+> pisaría sin avisar. Y `develop` **no** acepta force-push en ningún caso:
+> el ruleset lo bloquea. Solo se fuerza sobre tu propia rama de trabajo.
+
 ## Problemas frecuentes
 
 | Síntoma | Causa | Solución |
@@ -450,6 +573,10 @@ exactamente qué te estás saltando.
 | El issue no se cerró al mergear | El enlace no se registró, o usaste `Refs` en vez de `Closes` | Ciérralo a mano. Comprueba antes la sección *Development* del issue |
 | `e2e` falla en verde local | Falta un servicio en tu entorno | Levanta Docker: ver [onboarding/setup.md](../onboarding/setup.md) |
 | Commits en rojo en `develop` | Falta actualizar la rama | `git switch develop && git pull`, luego `git rebase origin/develop` |
+| `CONFLICT (content): Merge conflict in <fichero>` | `develop` y tu rama tocaron lo mismo | `git fetch` y luego sigue los pasos de la sección de arriba |
+| `fatal: It seems that there is an ongoing rebase` | Se interrumpió un rebase anterior | `git rebase --abort` y empieza otra vez |
+| `error: failed to push some refs` tras un rebase | La rama se reescribió y el remoto tiene el commit viejo | `git push --force-with-lease` |
+| `Your local changes would be overwritten` | Tienes cambios sin commitear antes de rebasar | `git stash` (y `git stash pop` después) o commitea antes |
 
 ## Resumen en una tarjeta
 

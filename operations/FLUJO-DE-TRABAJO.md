@@ -214,9 +214,11 @@ persona con acceso al repositorio, y que todos los comentarios del PR estén
 resueltos. Los `CODEOWNERS` se **solicitan automáticamente**, pero **no son
 obligatorios** (`require_code_owner_review: false`).
 
-`main` **hoy no tiene ruleset**: es la única rama sin protección, así que
-ninguna aprobación bloquea un merge hacia ella. Crear el ruleset de `main` es
-la issue `infra#46`.
+`main` **sí tiene ruleset**, y es el más estricto de los tres: pide **2
+aprobaciones**, **exige** la revisión del code owner
+(`require_code_owner_review: true`), solo admite **squash**, y añade el
+**gate de staging**: GitHub no deja mergear a `main` sin un deployment
+exitoso del environment `staging` para ese commit.
 
 Además, `require_last_push_approval: true` garantiza que **quien abrió el PR
 no pueda aprobarlo**: si haces un push nuevo, la aprobación anterior se
@@ -227,9 +229,9 @@ En otras palabras:
 | Pregunta | Respuesta |
 | --- | --- |
 | ¿GitHub pide revisión al owner? | Sí, automáticamente, como sugerencia |
-| ¿El merge se bloquea sin aprobación? | **Sí** en `develop`: hace falta 1 aprobación. En `main` hoy no, porque `main` aún no tiene ruleset (`infra#46`) |
+| ¿El merge se bloquea sin aprobación? | **Sí** en `develop`: hace falta 1 aprobación. **También** en `main`: hacen falta 2, y además la del code owner |
 | ¿A quién puede aprobar? | A cualquier persona con acceso al repositorio, **excepto quien abrió el PR** |
-| ¿El owner tiene que aprobar? | No, pero se le avisa y su opinión es la que conviene pedir |
+| ¿El owner tiene que aprobar? | En `develop`, no (se le avisa, pero no bloquea). En `main`, **sí**: `require_code_owner_review: true` |
 
 **Por qué está configurado así.** Los `CODEOWNERS` mantienen **dos owners por
 ruta**, así que siempre hay alguien del equipo que puede revisar la ruta
@@ -237,16 +239,30 @@ tocada, y se le avisa automáticamente. Pero la regla de *una aprobación de
 otra persona* es la que garantiza que **nadie se apruebe a sí mismo** — ni
 siquiera cuando es code owner de la ruta.
 
-**Salvedad: sí hay un bypass actor.** Los rulesets de `develop` declaran a
-`@XxjesusalbertoxX` como *bypass actor* con `bypass_mode: always`, así que esa
-cuenta puede mergear sin aprobación ni checks. No es un descuido: es lo que
-permite que la maquinaria de versionado (el bot de release-please) pueda
-mergear sus propios PR de release, que de otro modo se quedarían bloqueados
-esperando una aprobación. El resto del equipo no puede saltarse nada.
+**Salvedad: sí hay un bypass actor.** Los rulesets de `develop` y de `rc-*`
+declaran a `@XxjesusalbertoxX` como *bypass actor* con `bypass_mode: always`,
+así que esa cuenta puede mergear sin aprobación ni checks. No es un
+descuido: es lo que permite que la maquinaria de versionado (el bot de
+release-please) pueda mergear sus propios PR de release, que de otro modo se
+quedarían bloqueados esperando una aprobación. El resto del equipo no puede
+saltarse nada. El ruleset de `main` **no** tiene bypass: los releases a
+producción se miran entre dos.
 
-Los rulesets de `develop` son los únicos que existen: **uno por repositorio**,
-y solo sobre `refs/heads/develop`. `main` y `rc-*` todavía no tienen ninguno
-(`infra#46`).
+### Los tres rulesets de cada repositorio
+
+Hay **tres rulesets por repositorio** (y cuatro en el frontend, que tiene
+además el de su carril de la PWA). La tabla se puede verificar con
+`gh api repos/DolyLanguagesORG/<repo>/rulesets`:
+
+| Ruleset | Alcance | Qué exige |
+| --- | --- | --- |
+| `proteccion develop` | `refs/heads/develop` | 1 aprobación, `require_code_owner_review: false`, `require_last_push_approval: true`, `dismiss_stale_reviews_on_push: true`, `required_review_thread_resolution: true`, solo squash, los checks del repo, sin borrado ni force-push, historial lineal. **Bypass: el scrum master.** |
+| `proteccion main` | `refs/heads/main` | **2 aprobaciones**, `require_code_owner_review: true`, solo squash, los checks del repo, **gate de `staging`** (deployment requerido), sin borrado ni force-push, historial lineal. **Sin bypass.** |
+| `proteccion rc-*` | `refs/heads/rc-*` | Sin borrado ni force-push, historial lineal. **Bypass: el scrum master** (para poder cortar y abandonar una candidata). |
+
+> El ruleset de `main` en `dolynation-atl-back`, `dolynation-tonatiuh-front` y
+> `dolynation-tlalli-infra` exige el deployment del environment `staging`.
+> En `dolynation-ehecatl-docs` no lo exige: este repo no despliega nada.
 
 **Estado.** Elías (soporte de backend) está incorporado como
 `@EliasGalarza333`: owner por defecto en el backend y revisor de los módulos
@@ -318,7 +334,9 @@ Esto es lo que tienes que saber para no confiar de más en las herramientas.
 ninguna vía):
 
 - los checks de CI del repo en verde
-- 1 aprobación de otra persona (en `develop`)
+- **1** aprobación de otra persona (en `develop`), **2** en `main`
+- la revisión del code owner (en `main`: `require_code_owner_review: true`)
+- el deployment de `staging` en verde (en `main`: el gate)
 - Toda conversación del PR resuelta
 - Nada de force-push, nada de borrar ramas, nada de merge commits
 - Solo squash-merge
@@ -330,16 +348,16 @@ ninguna vía):
 | **Mensajes de commit** | Solo los valida el hook local de husky. **CI no los revisa.** Si commiteas con `--no-verify` o sin `npm ci`, entra basura. |
 | **Scopes de commit** | El regex del CI no los valida contra la lista de `commits.md`. |
 | **Idioma de los mensajes** | Nadie lo comprueba. La convención es **español** (ver [commits.md](../conventions/commits.md)); no hay check. |
-| **CODEOWNERS** | Se solicitan automáticamente, pero **no son obligatorios** (`require_code_owner_review: false`). Lo que sí es obligatorio es **1 aprobación de otra persona**. |
+| **CODEOWNERS** | En `develop` se solicitan automáticamente, pero **no son obligatorios** (`require_code_owner_review: false`). Lo que sí es obligatorio es **1 aprobación de otra persona**. En `main` **sí** son obligatorios. |
 | **Que la rama esté al día** | `develop` no exige estar al día con la base. Puedes mergear con la rama atrasada. |
 | **El checklist de la plantilla** | Es un recordatorio, no un gate. |
 
 **Y dos advertencias concretas**: la protección de ramas vive en *rulesets*, y
 el de `develop` **sí** declara un *bypass actor* (`@XxjesusalbertoxX`, con
 `bypass_mode: always`) para que la maquinaria de versionado pueda mergear sus
-propios PR de release. El resto del equipo no tiene atajos. Y `main` **no tiene
-ruleset todavía**: es la única rama sin protección, y por eso se pide crear el
- suyo en `infra#46`.
+propios PR de release. El resto del equipo no tiene atajos. Y el de `main`
+**no tiene bypass**: los releases a producción se miran entre dos, y el gate
+de `staging` tampoco se puede saltar.
 
 ## Dónde vive cada cosa
 

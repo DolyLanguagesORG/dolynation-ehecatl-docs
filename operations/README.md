@@ -12,8 +12,12 @@ Cómo se trabaja y se despliega el proyecto.
 - [CI-CD-Y-VERSIONADO.md](./CI-CD-Y-VERSIONADO.md) — entornos, `rc`, cascada de
   releases, versionado y deploy.
 - [PLAN-DE-DESPLIEGUE.md](./PLAN-DE-DESPLIEGUE.md) — los ambientes (desarrollo,
-  rehearsal, staging y producción) sobre servidor único, puertos, secretos y flujo de
-  despliegue.
+  rehearsal, staging y producción) sobre servidor único, puertos, secretos y
+  flujo de despliegue. Incluye por qué **staging es el entorno de entrega y
+  evaluación** y producción queda reservada sin datos de prueba.
+- [CHECKLIST-SALIDA-STAGING.md](./CHECKLIST-SALIDA-STAGING.md) — **la lista que
+  decide si una versión pasa de staging a producción**: los brakes, lo que
+  comprueba el smoke test y lo que tiene que mirar una persona, con su firma.
 - [INTEGRACION-STRIPE-FRONTEND.md](./INTEGRACION-STRIPE-FRONTEND.md) — contrato completo
   de los 13 endpoints `/api/v1/billing/*`, flujos 3DS/OXXO/SPEI y configuración de Stripe
   Elements (`<PaymentElement>` + Appearance API) en blanco y negro para el frontend.
