@@ -6,22 +6,28 @@ mapea las tablas para type-safety.
 
 ## Estado actual vs. planificado
 
-Las **17 tablas** vigentes se definen en
-`database/postgres/01-init.sql` (repositorio `dolynation-tlalli-infra`) y se
-aplican en cada despliegue mediante `scripts/apply-schema.sh`. El backend usa
-Drizzle ORM únicamente para type-safety; los cambios de DDL siempre nacen en
-`dolynation-tlalli-infra`.
+Las **23 tablas** vigentes (**283 columnas** verificadas entre Drizzle y SQL en
+CI mediante `check-schema-parity.mjs`) se definen en
+`database/postgres/01-init.sql` (repositorio `dolynation-tlalli-infra`). El
+backend usa Drizzle ORM únicamente para type-safety; los cambios de DDL siempre
+nacen en `dolynation-tlalli-infra`.
 
 | Tabla / cambio | Estado | Dónde | Issue |
 | --- | --- | --- | --- |
 | `roles` | **Existe** (`student`, `admin`; reemplaza a la antigua tabla `admins`) | `01-init.sql` | — |
-| `users` | **Existe** (incluye `role_id`, `subscription_tier`, `stripe_customer_id`, `email_verified_at`, `locale`) | `01-init.sql` | `infra#196` |
+| `users` | **Existe** (incluye `role_id`, `subscription_tier`, `stripe_customer_id`, `email_verified_at`, `locale`, `token_version`, `mfa_enabled`, `mfa_secret_encrypted`, `mfa_enabled_at`) | `01-init.sql` / `updates/01` | `infra#196`, `infra#351` |
 | `user_oauth_accounts` | **Existe** (identidades Google y Microsoft Entra ID vinculadas por `provider` + `provider_user_id`) | `01-init.sql` | `back#185` |
+| `user_mfa_backup_codes` | **Existe** (8 códigos SHA-256 de respaldo de un solo uso para MFA) | `01-init.sql` / `updates/01` | `infra#351` |
 | `user_settings` | **Existe** (`preferred_language`, `selected_languages`, `last_language_change_at`, `language_change_credits`, `preferred_categories`, `saved_categories`) | `01-init.sql` | `infra#22` |
 | `access_requests` | **Existe** (solicitudes manuales cuando `ACCESS_REQUESTS_ENABLED=true`) | `01-init.sql` | — |
-| `auth_access_tokens` | **Existe** (refresh tokens opacos rotados en cookie `HttpOnly` desde el BFF de Next.js) | `01-init.sql` | — |
+| `auth_access_tokens` | **Existe** (refresh tokens opacos rotados en cookie `HttpOnly` desde el BFF + `ip_address`, `user_agent`, `device_label`) | `01-init.sql` / `updates/01` | `infra#351` |
 | `auth_email_tokens` | **Existe** (confirmación de cuenta y restablecimiento de contraseña) | `01-init.sql` | — |
-| `readings` | **Existe** | `01-init.sql` | — |
+| `readings` | **Existe** (incluye `origin_type`, `source_reading_id`, `friend_streak_day_id`, `evaluation_operation_id`, `prompt_hash`) | `01-init.sql` | `back#9` |
+| `friendships` | **Existe** (solicitudes y relaciones de amistad con origen `email` \| `invite_link`) | `01-init.sql` | — |
+| `friend_invite_links` | **Existe** (enlaces compartibles almacenados por `token_hash`, cupo y vigencia) | `01-init.sql` | — |
+| `user_blocks` | **Existe** (bloqueos unidireccionales `blocker_id` → `blocked_id`) | `01-init.sql` | — |
+| `friend_streaks` | **Existe** (racha diaria compartida entre pares canónicos `user_low_id < user_high_id`) | `01-init.sql` | — |
+| `friend_streak_days` | **Existe** (lectura diaria generada para ambos participantes de una racha) | `01-init.sql` | — |
 | `reading_explanations` | **Existe** (explicaciones cacheadas y glosario personal) | `01-init.sql` | `back#11` |
 | `prompt_logs` | **Existe** | `01-init.sql` | — |
 | `moderated_categories` | **Existe** (caché de moderación y blueprint editorial compartido) | `01-init.sql` | — |
@@ -32,15 +38,18 @@ Drizzle ORM únicamente para type-safety; los cambios de DDL siempre nacen en
 | `billing_payments` | **Existe** (historial e idempotencia vía `fulfilled_at` y sesión/factura única) | `01-init.sql` | `infra#196` |
 | `billing_webhook_events` | **Existe** (deduplicación atómica por `event_id` recibido desde Stripe) | `01-init.sql` | `infra#196` |
 | `categories` (relacional) | Sustituida por `moderated_categories` + librería personal en `user_settings` | — | — |
-| `evaluations` / `vocabulary_logs` | Planificado S3/S4 (`evaluations` pendiente; vocabulario cubierto por `reading_explanations`) | — | `infra#21` |
+| `evaluations` / `vocabulary_logs` | `evaluations` planificada (`infra#21`); vocabulario cubierto hoy por `reading_explanations` | — | `infra#21` |
 
 > **Notas de arquitectura vigentes respecto al diseño inicial:**
 >
 > - Los roles RBAC usan **`roles`** referenciada desde **`users.role_id`** (y no una tabla separada `admins`).
-> - En web (`dolynation-tonatiuh-front`), los tokens opacos de refresco persistidos en **`auth_access_tokens`** viajan dentro de **cookies `HttpOnly`** gestionadas por el BFF de Next.js, manteniendo el `accessToken` JWT en memoria del cliente.
+> - En web (`dolynation-tonatiuh-front`), los tokens opacos de refresco persistidos en **`auth_access_tokens`** viajan dentro de **cookies `HttpOnly`** gestionadas por el BFF de Next.js, manteniendo el `accessToken` JWT en memoria y protegiendo mutaciones con validación CSRF.
+> - La propiedad **`users.token_version`** permite invalidar globalmente todos los `accessToken` emitidos con versiones anteriores al instante tras `logout-all` o cambio de contraseña.
 > - La propiedad **`users.stripe_customer_id`** enlaza al usuario con su cliente en Stripe Sandbox (índice único parcial `uq_users_stripe_customer_id`).
 
 Los cambios de schema se hacen **en `dolynation-tlalli-infra`**, nunca en el backend.
+
+---
 
 ## `users`
 
@@ -53,10 +62,14 @@ Los cambios de schema se hacen **en `dolynation-tlalli-infra`**, nunca en el bac
 | `role_id` | `INTEGER` | FK `roles.id` (`student` \| `admin`) |
 | `subscription_tier` | `VARCHAR(30)` | `dolly` \| `dolly_plus` \| `dolly_pro` (nullable en cuentas nuevas) |
 | `stripe_customer_id` | `VARCHAR(64)` | Nullable; índice único parcial `uq_users_stripe_customer_id` |
-| `email_verified_at` | `TIMESTAMP` | Nullable; confirmación de cuenta |
-| `locale` | `VARCHAR(10)` | Idioma de interfaz/correos (`es` \| `en` \| ...) |
 | `current_streak` | `INTEGER` | Default 0 |
 | `last_streak_date` | `DATE` | Última actividad |
+| `email_verified_at` | `TIMESTAMP` | Nullable; confirmación de cuenta |
+| `locale` | `VARCHAR(10)` | Idioma de interfaz/correos (`es` \| `en` \| ...) |
+| `token_version` | `INTEGER` | `NOT NULL`, default `1`; invalidación global de JWT |
+| `mfa_enabled` | `BOOLEAN` | `NOT NULL`, default `FALSE` |
+| `mfa_secret_encrypted` | `TEXT` | Nullable; secreto TOTP cifrado AES-256-GCM |
+| `mfa_enabled_at` | `TIMESTAMP` | Nullable; fecha de habilitación de MFA |
 | `created_at` | `TIMESTAMP` | `NOT NULL` |
 | `updated_at` | `TIMESTAMP` | Nullable |
 | `deleted_at` | `TIMESTAMP` | Soft delete |
@@ -74,10 +87,21 @@ Identidades externas OAuth 2.0 / OIDC vinculadas (Google y Microsoft Entra ID):
 | `provider_email` | `VARCHAR(254)` | Nullable; correo reportado por el IdP |
 | `created_at` / `updated_at` | `TIMESTAMP` | `NOT NULL`, default `CURRENT_TIMESTAMP` |
 
+## `user_mfa_backup_codes`
+
+Códigos de respaldo de un solo uso emitidos al activar o regenerar MFA TOTP:
+
+| Columna | Tipo | Notas |
+| --- | --- | --- |
+| `id` | `SERIAL` | PK |
+| `user_id` | `INTEGER` | `NOT NULL`, FK `users.id` (`ON DELETE CASCADE`) |
+| `code_hash` | `VARCHAR(64)` | `NOT NULL`; hash SHA-256 del código normalizado (único por usuario) |
+| `used_at` | `TIMESTAMP` | Nullable; marca de consumo de un solo uso |
+| `created_at` | `TIMESTAMP` | `NOT NULL`, default `CURRENT_TIMESTAMP` |
+
 ## `auth_access_tokens`
 
-Tokens de refresco persistidos. Se usa esta tabla existente en lugar de crear
-`auth_refresh_tokens`.
+Sesiones y tokens de refresco persistidos. Almacena también los metadatos de dispositivo mostrados en el control de sesiones activas.
 
 | Columna | Tipo | Notas |
 | --- | --- | --- |
@@ -87,81 +111,50 @@ Tokens de refresco persistidos. Se usa esta tabla existente en lugar de crear
 | `name` | `VARCHAR(255)` | Nullable |
 | `hash` | `VARCHAR(255)` | Hash del token |
 | `abilities` | `TEXT` | Permisos serializados |
-| `created_at` | `TIMESTAMP` | — |
-| `updated_at` | `TIMESTAMP` | — |
-| `last_used_at` | `TIMESTAMP` | — |
-| `expires_at` | `TIMESTAMP` | Expiración |
-| `deleted_at` | `TIMESTAMP` | Revocación / soft delete |
+| `ip_address` | `VARCHAR(64)` | Nullable; IP de la sesión |
+| `user_agent` | `VARCHAR(512)` | Nullable; `User-Agent` |
+| `device_label` | `VARCHAR(120)` | Nullable; navegador y sistema operativo legibles |
+| `created_at` / `updated_at` / `last_used_at` / `expires_at` / `deleted_at` | `TIMESTAMP` | Ciclo de vida y revocación (`deleted_at`) |
 
 ## `readings`
 
 | Columna | Tipo | Notas |
 | --- | --- | --- |
 | `id` | `SERIAL` | PK |
-| `user_id` | `INTEGER` | FK `users.id` |
-| `category` | `VARCHAR(50)` | **Deprecada**; se mantiene durante la transición |
-| `category_id` | `INTEGER` | S2: FK `categories.id` |
-| `language` | `VARCHAR(10)` | S2: `en` \| `fr` \| `es` \| `it`, default `en` |
-| `length_type` | `VARCHAR(20)` | S2: `short` \| `medium` \| `long` |
-| `prompt_hash` | `VARCHAR(64)` | S2: hash para caché por parámetros |
+| `user_id` | `INTEGER` | FK `users.id` (`ON DELETE CASCADE`) |
+| `origin_type` | `VARCHAR(20)` | `personal` \| `friend_copy` \| `friend_streak` (`NOT NULL`, default `personal`) |
+| `source_reading_id` | `INTEGER` | Nullable, FK `readings.id` (`ON DELETE SET NULL`) |
+| `friend_streak_day_id` | `INTEGER` | Nullable, FK `friend_streak_days.id` (`ON DELETE SET NULL`) |
 | `title` | `VARCHAR(255)` | `NOT NULL` |
 | `description` | `TEXT` | `NOT NULL` |
 | `content` | `TEXT` | `NOT NULL` |
+| `category` | `VARCHAR(50)` | `NOT NULL`, default `technology` |
 | `difficulty` | `VARCHAR(20)` | `easy` \| `medium` \| `hard` |
-| `word_count` | `INTEGER` | Default 0 |
+| `language` | `VARCHAR(10)` | `en` \| `fr` \| `es` \| `it`, default `en` |
+| `word_count` | `INTEGER` | Default `0` |
 | `status` | `VARCHAR(20)` | `pending` \| `completed` |
-| `score` | `INTEGER` | Legacy; la fuente nueva es `evaluations` |
-| `passed` | `BOOLEAN` | Legacy |
-| `user_response` | `TEXT` | Legacy |
-| `feedback` | `TEXT` | Legacy |
-| `created_at` | `TIMESTAMP` | `NOT NULL` |
-| `updated_at` | `TIMESTAMP` | Nullable |
-| `deleted_at` | `TIMESTAMP` | Soft delete |
+| `score` | `INTEGER` | Nullable (`0`–`100`) |
+| `passed` | `BOOLEAN` | Nullable (`score >= 80`) |
+| `user_response` | `TEXT` | Nullable |
+| `feedback` | `TEXT` | Nullable |
+| `evaluation_operation_id` | `VARCHAR(100)` | Nullable, `UNIQUE` parcial para sincronización offline PWA |
+| `prompt_hash` | `VARCHAR(64)` | Nullable; hash determinista de parámetros para caché (`back#9`) |
+| `created_at` / `updated_at` / `deleted_at` | `TIMESTAMP` | Tiempos y soft delete |
 
-Índices: `idx_readings_user_id`, `idx_readings_status`,
-`idx_readings_user_status` (parcial), `idx_readings_category_id` y
-`(user_id, prompt_hash)` (S2).
+Índices principales: `idx_readings_user_id`, `idx_readings_status`,
+`uq_readings_evaluation_operation_id`, `idx_readings_user_status`,
+`idx_readings_user_created_at`, `uq_readings_user_source_reading`,
+`idx_readings_user_origin_created` e `idx_readings_user_prompt_hash`.
 
-## `categories` (diseño inicial S2 — sustituido)
+## Tablas sociales y de rachas compartidas (`friendships`, `friend_invite_links`, `user_blocks`, `friend_streaks`, `friend_streak_days`)
 
-> **Nota:** esta tabla relacional no se creó; quedó sustituida por
-> `moderated_categories` y `user_settings.preferred_categories` / `saved_categories`.
+- `friendships`: gestiona solicitudes (`requester_id`, `addressee_id`, `status` `pending` \| `accepted` \| `rejected` \| `cancelled`, `origin` `email` \| `invite_link`, `responded_at`) con índice único parcial sobre el par canónico (`LEAST`/`GREATEST`) mientras esté `pending` o `accepted`.
+- `friend_invite_links`: almacena enlaces compartibles únicamente por su hash SHA-256 (`token_hash`), con control de usos (`max_uses`, `uses_count`), expiración (`expires_at`) y revocación (`revoked_at`).
+- `user_blocks`: bloqueos unidireccionales (`blocker_id`, `blocked_id`) con unicidad por par.
+- `friend_streaks`: configura el reto diario compartido entre `user_low_id < user_high_id` (referenciando `friendship_id`), categorías de cada usuario, idioma/dificultad/tamaño, `current_streak` y `longest_streak`.
+- `friend_streak_days`: registra cada día (`streak_date`) del reto compartido con referencias independientes a la lectura generada para cada amigo (`user_low_reading_id`, `user_high_reading_id`) y su marca de cumplimiento.
 
-| Columna | Tipo | Notas |
-| --- | --- | --- |
-| `id` | `SERIAL` | PK |
-| `slug` | `VARCHAR(50)` | `UNIQUE`, clave estable para API |
-| `name` | `VARCHAR(50)` | Nombre visible |
-| `description` | `TEXT` | Nullable |
-| `is_global` | `BOOLEAN` | `true` para categorías de sistema |
-| `created_by_user_id` | `INTEGER` | FK `users.id`; nulo si es global |
-| `created_at` | `TIMESTAMP` | `NOT NULL` |
-
-Seed inicial: `technology`, `history`, `education`, `programming`, `culture`,
-`pop_culture`.
-
-## `user_preferences` y `user_selected_categories` (diseño inicial S2 — sustituidos)
-
-> **Nota:** ambas tablas fueron unificadas y reemplazadas por `user_settings` en `01-init.sql`.
-
-### `user_preferences` (referencia histórica)
-
-| Columna | Tipo | Notas |
-| --- | --- | --- |
-| `user_id` | `INTEGER` | PK, FK `users.id` |
-| `target_language` | `VARCHAR(10)` | Default `en` |
-| `default_difficulty` | `VARCHAR(20)` | Default `medium` |
-| `default_length` | `VARCHAR(20)` | Default `medium` |
-| `updated_at` | `TIMESTAMP` | `NOT NULL` |
-
-### `user_selected_categories` (referencia histórica)
-
-| Columna | Tipo | Notas |
-| --- | --- | --- |
-| `user_id` | `INTEGER` | PK compuesta, FK `users.id` |
-| `category_id` | `INTEGER` | PK compuesta, FK `categories.id` |
-
-## `evaluations` (S3)
+## `evaluations` (S3 / S4 — planificada)
 
 | Columna | Tipo | Notas |
 | --- | --- | --- |
@@ -175,22 +168,9 @@ Seed inicial: `technology`, `history`, `education`, `programming`, `culture`,
 | `main_ideas_coverage` | `TEXT` | Cobertura de ideas |
 | `created_at` | `TIMESTAMP` | `NOT NULL` |
 
-## `vocabulary_logs` (S3)
-
-| Columna | Tipo | Notas |
-| --- | --- | --- |
-| `id` | `SERIAL` | PK |
-| `user_id` | `INTEGER` | FK `users.id` |
-| `reading_id` | `INTEGER` | FK `readings.id`, nullable |
-| `selected_text` | `VARCHAR(255)` | Palabra o frase |
-| `original_sentence` | `TEXT` | Contexto |
-| `definition` | `TEXT` | Explicación |
-| `contextual_example` | `TEXT` | Ejemplo |
-| `created_at` | `TIMESTAMP` | `NOT NULL` |
-
 ## `reading_explanations` (glosario y ayuda contextual)
 
-Almacena explicaciones estructuradas de palabras y oraciones seleccionadas dentro de una lectura (`01-init.sql`): `word` (`TEXT`), `normalized_word`, `entry_type` (`word` | `phrase`), `language`, `difficulty`, `context`, `literal_meaning`, `explanation`, `word_breakdown` (`JSONB`), `other_ways_to_say` (`JSONB`), `other_contexts` (`JSONB`), `is_saved`, `saved_at`, `created_at` y `updated_at`. También alimenta la cuota diaria por suscripción, la caché por `(user_id, reading_id, normalized_word)` y el contador `wordsLookedUp` en `/history`.
+Almacena explicaciones estructuradas de palabras y oraciones seleccionadas dentro de una lectura (`01-init.sql`): `word` (`TEXT`), `normalized_word`, `entry_type` (`word` \| `phrase`), `language`, `difficulty`, `context`, `literal_meaning`, `explanation`, `word_breakdown` (`JSONB`), `other_ways_to_say` (`JSONB`), `other_contexts` (`JSONB`), `is_saved`, `saved_at`, `created_at` y `updated_at`. También alimenta la cuota diaria por suscripción, la caché por `(user_id, reading_id, normalized_word)` y el contador `wordsLookedUp` en `/history`.
 
 ## `moderated_categories`
 
@@ -268,15 +248,10 @@ Tabla de deduplicación por identificador de evento de Stripe (`event_id`):
 | `error_message` | `TEXT` | Nullable; error en caso de fallo recuperable |
 | `processed_at` / `created_at` | `TIMESTAMP` | `processed_at` nullable; `created_at` `NOT NULL` |
 
-## Cambios de schema
+## Cambios de schema y migraciones incrementales
 
-El schema vive en **un solo archivo**, `database/postgres/01-init.sql`, y lo
-aplica `scripts/apply-schema.sh` (en el repo de infra) en cada deploy. **No
-hay carpeta `updates/`** mientras producción no tenga datos.
+La definición base completa vive en `database/postgres/01-init.sql`, y `scripts/apply-schema.sh` verifica su hash SHA-256 antes de recrear ambientes desechables sin datos (`FORCE=1`). Cuando la base ya contiene datos (`users > 0`), `apply-schema.sh` **se detiene sin borrar datos** para aplicar scripts incrementales idempotentes en `database/postgres/updates/NN-<nombre>.sql`:
 
-Cuando producción tenga datos reales, `01-init.sql` se congela y los cambios
-pasan a scripts incrementales idempotentes en
-`database/postgres/updates/NN-<nombre>.sql` (en orden numérico). Ese cambio de
-fase se hace a mano y con un PR propio.
+- `database/postgres/updates/01-mfa-and-sessions.sql`: agrega de forma idempotente `token_version`, `mfa_enabled`, `mfa_secret_encrypted`, `mfa_enabled_at`, columnas de dispositivo en `auth_access_tokens` y la tabla `user_mfa_backup_codes` sobre instancias existentes sin pérdida de información.
 
 Ver [`../conventions/database.md`](../conventions/database.md).

@@ -1,16 +1,19 @@
 # Manual de usuario — DolyNation
 
-Guía para usar DolyNation `v1.0.0`, paso a paso y con capturas: desde crear tu
-cuenta hasta leer, consultar palabras, evaluar tu comprensión, estudiar con
-amigos y administrar la plataforma.
+Guía para usar DolyNation **`v2.x`**, paso a paso y con capturas: desde crear tu
+cuenta hasta activar verificación en dos pasos (MFA), controlar dispositivos,
+leer incluso sin conexión (PWA), consultar palabras, evaluar tu comprensión,
+estudiar con amigos y administrar la plataforma.
 
 > **Cómo leer las capturas:** los recuadros rojos con número señalan los
 > botones o campos de los que habla el texto. El número de la captura coincide
 > con el de la lista que la acompaña.
 >
-> **Nota:** las capturas se tomaron de la versión `v1.0.0` con datos de
-> ejemplo (la estudiante *Ana Torres*, su amigo *Carlos López* y una cuenta de
-> administración). Ningún nombre, correo ni lectura es real.
+> **Nota:** las capturas base se tomaron de `v1.0.0` con datos de ejemplo (la
+> estudiante *Ana Torres*, su amigo *Carlos López* y una cuenta de
+> administración) y el manual incorpora además las funciones de **`v2.x`**
+> (MFA TOTP, multisesiones, modo PWA sin conexión, recorridos guiados y acceso
+> a `staging`). Ningún nombre, correo ni lectura es real.
 
 ## Contenido
 
@@ -24,11 +27,14 @@ amigos y administrar la plataforma.
 8. [Glosario personal](#8-glosario-personal)
 9. [Evaluación de comprensión](#9-evaluación-de-comprensión)
 10. [Mis lecturas](#10-mis-lecturas)
-11. [Perfil, preferencias y plan](#11-perfil-preferencias-y-plan)
+11. [Perfil, preferencias, plan y seguridad](#11-perfil-preferencias-plan-y-seguridad)
 12. [Amigos y rachas compartidas](#12-amigos-y-rachas-compartidas)
 13. [Administración](#13-administración)
-14. [Problemas comunes](#14-problemas-comunes)
-15. [Glosario de términos](#15-glosario-de-términos)
+14. [Modo sin conexión e instalación como app (PWA)](#14-modo-sin-conexión-e-instalación-como-app-pwa)
+15. [Ayuda y recorridos guiados](#15-ayuda-y-recorridos-guiados)
+16. [Acceso al ambiente de demostración (`staging`)](#16-acceso-al-ambiente-de-demostración-staging)
+17. [Problemas comunes](#17-problemas-comunes)
+18. [Glosario de términos](#18-glosario-de-términos)
 
 ---
 
@@ -89,6 +95,12 @@ idioma**: inglés, francés, italiano o español. Funciona así:
 
 Marca **Mantener sesión activa en este dispositivo** solo en tu propio equipo.
 En una computadora compartida déjalo sin marcar.
+
+> **Si tienes activada la verificación en dos pasos (MFA):** después de iniciar
+> sesión con tu correo o con **Google** / **Microsoft**, aparecerá la pantalla
+> **Verificación en dos pasos** para escribir tu código temporal de 6 dígitos
+> (TOTP) o uno de tus **códigos de respaldo**. Consulta cómo configurarlo en
+> [Seguridad de la cuenta: autenticación en dos pasos (MFA)](#seguridad-de-la-cuenta-autenticación-en-dos-pasos-mfa).
 
 ### Recuperar la contraseña
 
@@ -378,7 +390,7 @@ de borrarla.
 La calificación aparece en **verde** si aprobaste y en **amarillo** si
 necesitas repasar.
 
-## 11. Perfil, preferencias y plan
+## 11. Perfil, preferencias, plan y seguridad
 
 Entra desde tu nombre → **Perfil y Progreso**, o con el ícono de engranaje.
 
@@ -426,8 +438,45 @@ En **Suscripción Activa y Consumo del Plan** ves:
   **idiomas**, y cuánto te queda.
 - Los planes disponibles. **Cambiar a …** inicia el cambio de plan, con pago o
   con solicitud según la configuración.
-- **Cerrar todas las sesiones**: cierra tu cuenta en todos los dispositivos.
-  Úsalo si perdiste tu celular o entraste desde una computadora ajena.
+- **Cerrar todas las sesiones**: cierra tu cuenta en todos los dispositivos
+  (ver también [Sesiones y dispositivos activos](#sesiones-y-dispositivos-activos)).
+
+### Seguridad de la cuenta: autenticación en dos pasos (MFA)
+
+En tu perfil, dentro del apartado **Autenticación en dos pasos (MFA / TOTP)**,
+puedes proteger tu cuenta con códigos temporales de 6 dígitos compatibles con
+**Google Authenticator**, **Authy** o **Bitwarden**:
+
+1. Pulsa **Configurar MFA** para generar tu clave secreta y el código QR en
+   pantalla.
+2. Escanea el código QR con tu aplicación autenticadora o copia la **Clave
+   manual (Base32)**.
+3. Escribe el **Código de confirmación (6 dígitos)** generado por tu app y
+   pulsa **Confirmar y activar**.
+4. **Guarda tus 8 códigos de respaldo** (*solo se muestran una vez*): cópialos
+   o descárgalos con **Descargar .txt** y confirma con **Ya los guardé**. Cada
+   código sirve una sola vez si pierdes acceso a tu dispositivo.
+
+Desde este mismo panel puedes usar **Regenerar códigos de respaldo** (invalida
+los anteriores tras confirmar un código vigente) o **Desactivar MFA** (confirmando
+tu contraseña actual, si tu cuenta usa contraseña, y un código válido).
+
+> **En inicio de sesión:** mientras MFA esté en estado **ACTIVA**, tanto el
+> acceso con correo/contraseña como el acceso con **Google** o **Microsoft**
+> pedirán un código TOTP o de respaldo antes de abrir la sesión.
+
+### Sesiones y dispositivos activos
+
+Debajo de MFA encuentras la tarjeta **Sesiones y dispositivos activos** para
+supervisar en qué navegadores o equipos tienes una sesión abierta:
+
+- Muestra el nombre legible del dispositivo/navegador, la **IP**, la fecha
+  **Iniciada**, el **Último uso** y la etiqueta **Sesión actual**.
+- Pulsa **Actualizar lista** para consultar cambios recientes.
+- Pulsa **Revocar acceso** en una tarjeta específica para expulsar ese
+  dispositivo al instante.
+- Pulsa **Cerrar todos los dispositivos** para revocar todas las sesiones e
+  invalidar de inmediato cualquier token de acceso previo.
 
 ### Cuando llegas al límite diario
 
@@ -571,16 +620,69 @@ Muestra el estado de verificación, el plan, la fecha de alta y el **historial
 completo de solicitudes** del cliente, que también puedes aceptar o rechazar
 desde aquí.
 
-## 14. Problemas comunes
+## 14. Modo sin conexión e instalación como app (PWA)
+
+DolyNation puede instalarse como aplicación web progresiva (**PWA**) en
+escritorio y dispositivos móviles:
+
+- **Instalar la app:** pulsa **Instalar app** en el menú lateral o usa la
+  opción *Instalar* de tu navegador. En iPhone o iPad (Safari), usa **Compartir**
+  → *Añadir a pantalla de inicio*.
+- **Lectura y estudio sin internet:** las lecturas y el glosario previamente
+  cargados siguen disponibles en tu dispositivo desde **Mis lecturas**,
+  **Glosario** o la vista `/offline`.
+- **Cola automática de sincronización:** si escribes y envías un resumen de
+  comprensión o consultas pendientes sin conexión, la app muestra el aviso
+  *Sin conexión · N pendiente(s) por sincronizar al reconectar* y procesa la
+  cola automáticamente de forma idempotente (sin evaluarte dos veces) cuando
+  recuperas internet.
+- **Funciones que requieren conexión:** generar lecturas nuevas con IA,
+  gestionar amigos en vivo y editar preferencias o suscripción muestran un
+  aviso indicando que requieren conexión.
+
+## 15. Ayuda y recorridos guiados
+
+En tu primera entrada aparece el recorrido de bienvenida (**Ver el recorrido**
+o **Ahora no**). En cualquier pantalla puedes volver a abrir el centro
+**Ayuda y tutoriales** desde el menú lateral o el botón flotante de ayuda (`?`)
+para iniciar o repetir recorridos paso a paso:
+
+- Recorrido de bienvenida
+- Cómo generar una lectura
+- Uso de **Mis lecturas**
+- Visor de lectura y evaluación
+- Perfil, preferencias y seguridad
+- Glosario personal
+
+## 16. Acceso al ambiente de demostración (`staging`)
+
+Para evaluación académica y pruebas controladas en vivo, la plataforma cuenta
+con un ambiente público de demostración en **`staging`** (separado de
+producción):
+
+| Recurso | URL de acceso | Uso |
+| --- | --- | --- |
+| **Landing pública (`staging`)** | <https://staging.dolynation.app> | Presentación del producto y enlace directo a la app |
+| **Aplicación web (`staging`)** | <https://stagingplay.dolynation.app> | Flujo completo: registro/login, MFA, lecturas, PWA, amigos, panel admin y Stripe en modo prueba |
+
+Para evaluar la plataforma en `staging`, crea una cuenta con un correo
+accesible para completar la verificación (o accede con Google/Microsoft OAuth) y
+configura tus preferencias. Por seguridad no se publican credenciales ni claves
+en este manual.
+
+## 17. Problemas comunes
 
 | Problema | Qué hacer |
 | --- | --- |
 | No me llegó el correo de verificación | Revisa spam y promociones. Pulsa **Reenviar correo de verificación**. Si escribiste mal el correo, usa **Usar otra cuenta**. |
 | El enlace de recuperación ya no funciona | Vale 60 minutos y un solo uso. Pide uno nuevo en **¿Olvidaste tu contraseña?** |
 | No me deja crear la contraseña | Debe tener al menos 8 caracteres, un número y un símbolo (por ejemplo `!`, `#` o `$`). |
-| No puedo generar lecturas | Revisa en tu perfil que tengas al menos un idioma activo y 3 temas. |
+| Perdí el celular con mi app de MFA | Usa uno de los **8 códigos de respaldo** que descargaste al activar MFA para entrar y reconfigurar tu autenticador en `/profile`. |
+| Veo un dispositivo desconocido en sesiones | En tu perfil, dentro de **Sesiones y dispositivos activos**, pulsa **Revocar acceso** o **Cerrar todos los dispositivos**. |
+| No puedo generar lecturas | Revisa en tu perfil que tengas al menos un idioma activo y 3 temas (además de conexión a internet). |
 | "No se pudo generar la lectura" | Si el aviso habla del límite diario, ya usaste tus lecturas del día: espera a mañana o cambia de plan. Si no, inténtalo de nuevo en unos minutos. |
 | La lectura tarda mucho en generarse | La IA puede tardar en horas de mucho uso. Si aparece un error, vuelve a intentarlo y revisa **Mis lecturas** por si la lectura sí alcanzó a crearse. |
+| Envié mi resumen sin internet | Queda en cola y se sincroniza automáticamente cuando vuelve la red; recibirás el aviso con tu calificación al completarse. |
 | No puedo seleccionar una frase larga | Las palabras deben estar en el **mismo párrafo**. Para frases de dos párrafos, consulta cada parte por separado. |
 | Ya no puedo pedir explicaciones | Llegaste al límite diario de explicaciones de IA de tu plan. Se renueva al día siguiente. |
 | Mi resumen no se envía | Necesita al menos 15 palabras y como máximo 500. |
@@ -588,18 +690,18 @@ desde aquí.
 | Perdí mi racha | La racha cuenta días seguidos: si un día no lees, vuelve a empezar desde 1. |
 | No puedo cambiar de idioma | Depende de tu plan y de cuándo hiciste el último cambio. En tu perfil verás cuándo puedes cambiar o la opción de solicitar un desbloqueo. |
 | Mi amigo no recibe la invitación | Pídele que revise spam, o comparte un **enlace de amistad** por WhatsApp. |
-| Entré desde una computadora ajena | En tu perfil pulsa **Cerrar todas las sesiones**. |
+| Entré desde una computadora ajena | En tu perfil pulsa **Cerrar todos los dispositivos**. |
 
 Si tu problema no aparece aquí, usa **Soporte técnico** al pie de cualquier
 página.
 
-## 15. Glosario de términos
+## 18. Glosario de términos
 
 | Término | Qué significa |
 | --- | --- |
 | **IA** | Inteligencia artificial: el sistema que escribe las lecturas, explica palabras y califica tus resúmenes. |
 | **Idioma meta** | El idioma que estás aprendiendo y en el que se escriben tus lecturas. |
-| **Idioma de la interfaz** | El idioma de los menús y botones de la plataforma. Se cambia con el botón **ES**. |
+| **Idioma de la interfaz** | El idioma de los menús y botones de la plataforma (`es`, `en`, `fr`, `it`). |
 | **Categoría o tema** | Un área de interés (por ejemplo, *Historia*) sobre la que la IA escribe tus lecturas. |
 | **Nivel de complejidad** | Qué tan difícil es el texto: Fácil, Medio o Difícil. |
 | **Diccionario contextual** | La explicación de una palabra según el texto en el que aparece, no una definición genérica. |
@@ -608,6 +710,8 @@ página.
 | **Evaluación** | La calificación de 0 a 100 que la IA da a tu resumen. Se aprueba con 80. |
 | **Racha** | Los días seguidos que has leído. Si un día no lees, vuelve a empezar. |
 | **Racha compartida** | Un reto diario con un amigo: los dos reciben la misma lectura cada día. |
+| **MFA / TOTP** | Autenticación en dos pasos con códigos temporales de 6 dígitos y códigos de respaldo de un solo uso. |
+| **PWA** | Aplicación web progresiva instalable en tu equipo o celular con lectura en caché y sincronización offline. |
 | **Plan** | Tu suscripción (Dolly, Dolly Plus o Dolly Pro), que define tus límites diarios. |
 | **Límite diario** | La cantidad máxima de lecturas o explicaciones por día según tu plan. Se renueva cada día. |
 | **Solicitud** | Una petición (cambio de plan o desbloqueo de idioma) que revisa la administración. |
