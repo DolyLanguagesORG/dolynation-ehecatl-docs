@@ -2,7 +2,7 @@
 
 Estructura del sistema (`v2.x`): los cinco repositorios activos, los **19
 módulos** del backend, el BFF seguro de Next.js con PWA offline, la landing
-estática, la base de **23 tablas** y los servicios externos.
+estática, la base de **24 tablas** y los servicios externos.
 
 ```mermaid
 flowchart TB
@@ -24,7 +24,7 @@ flowchart TB
 
     subgraph BACK["dolynation-atl-back · NestJS 11 (v1.1.0)"]
         subgraph MODULES["19 modulos de negocio e integracion"]
-            M_AUTH["auth + oauth (Google / Microsoft) + MFA TOTP + sesiones"]
+            M_AUTH["auth + oauth (Google / Microsoft) + MFA TOTP + sesiones + recovery/"]
             M_STUDY["readings, evaluation, history, content, moderation, friendships"]
             M_PAY["billing, subscriptions, access-requests"]
             M_CORE["users, settings, ia, mail"]
@@ -38,7 +38,7 @@ flowchart TB
 
     subgraph INFRA["dolynation-tlalli-infra"]
         PROXY["Nginx + Cloudflare Full (strict) + WireGuard dev"]
-        SCHEMA["Schema PostgreSQL 15 (01-init.sql + updates/, 23 tablas)"]
+        SCHEMA["Schema PostgreSQL 15 (01-init.sql + updates/, 24 tablas)"]
     end
 
     subgraph DOCS["dolynation-ehecatl-docs"]
@@ -51,9 +51,10 @@ flowchart TB
         CF["Cloudflare Turnstile"]
         STRIPE["Stripe (Checkout, Portal y Webhooks)"]
         BREVO["Brevo SMTP (no-reply@dolynation.app)"]
+        TWILIO["Twilio Verify v2 / SMS y Voz"]
     end
 
-    DB[("PostgreSQL 15 (23 tablas, 283 columnas)")]
+    DB[("PostgreSQL 15 (24 tablas, 301 columnas)")]
 
     U -->|"dev / dolynation.app"| PROXY
     ADM -->|"Panel /admin"| PROXY
@@ -86,6 +87,7 @@ flowchart TB
     M_PAY --> STRIPE
     STRIPE -->|"POST /api/v1/billing/webhook"| PROXY
     M_CORE --> BREVO
+    M_AUTH --> TWILIO
     SCHEMA -.->|"fuente de verdad"| DB
     DOCS -.->|"contratos y QA"| BACK
     DOCS -.->|"contratos y QA"| FRONT
@@ -104,11 +106,12 @@ flowchart TB
     class M_AUTH,M_STUDY,M_PAY,M_CORE,M_GOV,C_GUARDS,DB_ACCESS back
     class PROXY,SCHEMA infra
     class U2 docs
-    class AI,IDP,CF,STRIPE,BREVO ext
+    class AI,IDP,CF,STRIPE,BREVO,TWILIO ext
     class DB data
 ```
 
 **Estado (`v2.x`):** los **19 módulos** del backend (autenticación + MFA TOTP +
+recuperación multi-canal por correo/pregunta secreta/SMS/llamada +
 multisesiones por dispositivo + OAuth Google/Microsoft, seguridad Turnstile/rate
 limit/CORS/XSS/SQLi/413, correo Brevo, lecturas con caché `prompt_hash`,
 glosario, evaluación PNL, amigos y rachas compartidas, pagos Stripe,

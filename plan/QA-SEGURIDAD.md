@@ -18,17 +18,17 @@ unitarias, de integración sobre PostgreSQL 15 real y pruebas E2E de navegador
 
 | Indicador | Backend (`atl-back v1.1.0`) | Frontend (`tonatiuh-front v2.2.0`) | Infraestructura (`tlalli-infra v0.23.0`) |
 | --- | --- | --- | --- |
-| Suites unitarias en CI | **78/78** (676 tests) | **64/64** (314 tests) | — |
-| Cobertura de código | **74.10 %** sentencias / **75.41 %** líneas (umbral bloqueante `>= 70 %`) | **66.69 %** sentencias / **68.13 %** líneas | — |
-| Suites E2E en CI | **19/19** (116 tests sobre PG 15) | **16/16** specs activos (59 tests en Chromium) | Paridad Drizzle/SQL: **23 tablas, 283 columnas** |
+| Suites unitarias en CI | **81/81** (690 tests) | **66/66** (318 tests) | — |
+| Cobertura de código | **73.45 %** sentencias / **74.65 %** líneas (umbral bloqueante `>= 70 %`) | **66.01 %** sentencias / **67.43 %** líneas | — |
+| Suites E2E en CI | **20/20** (117 tests sobre PG 15) | **17/17** specs activos (60 tests en Chromium) | Paridad Drizzle/SQL: **24 tablas, 301 columnas** |
 | Alertas abiertas en Dependabot | **0 abiertas** (`#1 esbuild`, `#3 minimatch` = `fixed`; `#2 glob` = `auto_dismissed`) | **0 abiertas** | **0 abiertas** |
 | Auditoría `npm audit --omit=dev --audit-level=high` | **0 vulnerabilidades** | **2 avisos `high` transitivos** (`deepmerge-ts <8.0.0` vía `flowbite-react`, sin fix no disruptivo) | — |
 | Guard de secretos en CI | `check-no-real-keys.sh` + Push Protection | `check-no-real-keys.sh` + Push Protection | Push Protection + GitHub Environments |
 
 > **Transparencia de alcance:** los resultados anteriores corresponden a las
-> ejecuciones automatizadas verificadas en `develop` (runs de CI
-> `#46448773820` en `atl-back`, `#46448931415` en `tonatiuh-front` y
-> `#46447067396` en `tlalli-infra`). La validación manual final en `staging`
+> ejecuciones automatizadas verificadas en CI (`#46472772341` en `atl-back`,
+> `#46475067731` en PR `#247` de `tonatiuh-front` y `#46473096769` en
+> `tlalli-infra`). La validación manual final en `staging`
 > (`https://stagingplay.dolynation.app`) queda pendiente de su despliegue a
 > `v2.x`.
 
@@ -78,6 +78,7 @@ unitarias, de integración sobre PostgreSQL 15 real y pruebas E2E de navegador
 ### 5.1 Backend (`dolynation-atl-back`, PostgreSQL 15 en CI)
 - `test/security-xss-sqli.e2e-spec.ts` (**4 pruebas**): inyección SQL clásica en login/búsquedas/parámetros, preservación literal sin ejecución ni error SQL, rechazo de propiedades no declaradas (`Mass Assignment`) y respuesta HTTP **`413`** (en lugar de `500`) ante payloads que exceden el límite del parser.
 - `test/mfa-and-sessions.e2e-spec.ts` (**2 flujos completos**): alta/confirmación/verificación TOTP RFC 6238, consumo único de códigos de respaldo, listado de sesiones activas con metadatos de dispositivo, revocación remota individual (`DELETE /api/v1/auth/sessions/:id`) e invalidación global inmediata por incremento de `users.token_version` (`POST /api/v1/auth/logout-all`).
+- `test/password-recovery.e2e-spec.ts`: configuración y recuperación multi-canal (pregunta secreta con Argon2id y verificación en tiempo constante, envío y confirmación OTP SHA-256 de 6 dígitos con bloqueo tras 5 fallos para SMS y llamada vía `mock`, emisión/consumo de token de restablecimiento y cierre de sesiones).
 - `test/concurrency.e2e-spec.ts`, `test/captcha.e2e-spec.ts` y `test/auth-oauth.e2e-spec.ts`: idempotencia de evaluación offline, bloqueo de Cloudflare Turnstile inválido y restricción OAuth para administradores.
 
 ### 5.2 Frontend y BFF (`dolynation-tonatiuh-front`, Jest + Playwright Chromium)
@@ -85,6 +86,7 @@ unitarias, de integración sobre PostgreSQL 15 real y pruebas E2E de navegador
 - `src/components/security/xss-rendering.test.tsx` (**2 tests**): verifica que cadenas con `<script>`, `<img onerror=...>` y enlaces maliciosos se renderizan como texto plano sin ejecución ni nodos ejecutables en vistas de lectura.
 - `e2e/security-xss-csrf.spec.ts` (**2 tests E2E**): dispara `POST /api/v1/...` contra el **Route Handler real del BFF** simulando un `Origin` externo malicioso (`403 RESOURCE_FORBIDDEN` + `Vary: Origin`) y verifica renderizado seguro anti-XSS en el visor de lectura en Chromium.
 - `e2e/mfa-and-sessions.spec.ts` (**3 tests E2E**): activación MFA con QR SVG y descarga/copia de códigos de respaldo, desafío MFA obligatorio en login con contraseña/OAuth y revocación de sesión por dispositivo en `/profile`.
+- `e2e/password-recovery.spec.ts`: configuración en `/profile` (`#security-recovery`) y recuperación en `/forgot-password` mediante los 4 canales (correo, pregunta secreta, SMS y llamada) hasta `/reset-password`.
 
 ---
 
@@ -93,5 +95,5 @@ unitarias, de integración sobre PostgreSQL 15 real y pruebas E2E de navegador
 | ID / Referencia | Descripción | Mitigación actual y decisión |
 | --- | --- | --- |
 | **`M-4`** (`back#150`) | Lock en memoria para operaciones concurrentes de facturación en `BillingService`. | Suficiente mientras el backend opere con **1 réplica** en Docker Compose; obligatorio migrar a lock distribuido (`pg_advisory_lock` o Redis) antes de escalar horizontalmente. |
-| **Recuperación de contraseña (Criterio 12)** | Implementada únicamente por **correo electrónico** (Brevo SMTP, token SHA-256 de 60 min, un solo uso + `logoutAll` + `token_version`). | Cumple el flujo seguro estándar por correo; la incorporación de pregunta secreta, SMS y llamada telefónica queda sujeta a decisión del equipo antes de la entrega final. |
+| **Recuperación de contraseña (Criterio 12)** | Implementada en los **4 canales** en backend y frontend: correo electrónico (Brevo SMTP, token SHA-256 60 min), **pregunta secreta** (Argon2id en tiempo constante), **SMS** y **llamada telefónica** (`PhoneRecoveryProvider`: `mock` en desarrollo/CI, **Twilio Verify v2** / fallback `Messages`/`Calls` TwiML en staging/prod). | Pruebas unitarias y E2E cubiertas en CI (`password-recovery.e2e-spec.ts`, `password-recovery.spec.ts`); envío SMS/voz real con **Twilio Trial** pendiente de ejecución manual al desplegar `v2.x` en `staging`. |
 | **Verificación manual en `staging v2.x`** | El entorno `staging` activo corre `v2.0.0` previo al último corte. | Al desplegar `v2.x`, ejecutar los smoke tests (`smoke-test.sh`) y completar los casos manuales marcados en [`QA-PRUEBAS.md`](./QA-PRUEBAS.md) y [`CHECKLIST-SALIDA-STAGING.md`](../operations/CHECKLIST-SALIDA-STAGING.md). |

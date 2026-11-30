@@ -22,14 +22,14 @@ request desde que llega al servidor hasta que vuelve la respuesta.
 ┌──────┐     ┌───────────┐ ┌────────┐ ┌─────────┐   ┌────────────┐  ┌──────────┐
 │ auth │     │ readings  │ │billing │ │security │   │  settings  │  │  admin   │
 │mfa   │     │evaluation │ │subscr. │ │mail     │   │  history   │  │logs/audit│
-│oauth │     │friendships│ │acc.req.│ │         │   │            │  │          │
+│oauth │     │friendships│ │acc.req.│ │recovery │   │            │  │          │
 └──┬───┘     └─────┬─────┘ └───┬────┘ └────┬────┘   └──────┬─────┘  └────┬─────┘
    │               │           │           │               │             │
    └───────────────┴───────────┴───────────┴───────────────┴─────────────┘
                                        │
                 ┌──────────────────────▼──────────────────────┐
-                │       PostgreSQL 15 (Drizzle · 23 tablas)   │
-                │  MiniMax/Google IA · OAuth · Stripe · Brevo │
+                │       PostgreSQL 15 (Drizzle · 24 tablas)   │
+                │ MiniMax/Gemini · OAuth · Stripe · Brevo · Twilio │
                 └─────────────────────────────────────────────┘
 ```
 
@@ -56,12 +56,12 @@ src/
 │   ├── guards/                      # JwtAuthGuard, SubscriptionGuard
 │   ├── interceptors/                # LoggingInterceptor
 │   └── types/                       # ApiResponse, ApiSuccessEnvelopeDto, envelope decorators
-├── database/                        # @Global con Drizzle (23 tablas)
+├── database/                        # @Global con Drizzle (24 tablas)
 │   └── drizzle/                     # schema.ts, relations.ts, types.ts
 └── modules/                         # 19 módulos de negocio e integración
     ├── access-requests/             # Solicitudes manuales de plan o desbloqueo de idioma
     ├── admin/                       # Panel admin, usuarios, solicitudes y consultas de logs (+ AdminGuard)
-    ├── auth/                        # register, login, refresh, logout, logout-all, sessions, mfa/ (TOTP) + oauth/ (Google y Microsoft)
+    ├── auth/                        # register, login, refresh, logout, logout-all, sessions, mfa/, recovery/ y oauth/
     ├── billing/                     # Stripe Checkout/Portal, PaymentSheet, webhooks e historial
     ├── content/                     # Catálogos y recursos compartidos
     ├── evaluation/                  # Evaluación PNL de comprensión lectora
@@ -126,7 +126,7 @@ src/
 
 | Grupo de módulos | Estado | Alcance |
 | --- | --- | --- |
-| `auth` (incluye `mfa/`, `oauth/` y sesiones), `users`, `settings`, `security`, `mail` | **Implementado** | Registro, verificación SMTP, JWT + `token_version`, refresh en cookie `HttpOnly`, MFA TOTP RFC 6238 + 8 códigos de respaldo, gestión de sesiones por dispositivo, OAuth Google y Microsoft Entra ID, Turnstile y rate limit |
+| `auth` (incluye `mfa/`, `recovery/`, `oauth/` y sesiones), `users`, `settings`, `security`, `mail` | **Implementado** | Registro, verificación SMTP, recuperación multi-canal (correo, pregunta secreta Argon2id, SMS y llamada vía `PhoneRecoveryProvider`), JWT + `token_version`, refresh en cookie `HttpOnly`, MFA TOTP RFC 6238 + 8 códigos de respaldo, gestión de sesiones por dispositivo, OAuth Google y Microsoft Entra ID, Turnstile y rate limit |
 | `readings`, `evaluation`, `history`, `moderation`, `ia`, `content`, `friendships` | **Implementado** | Generación con MiniMax/Gemini, caché por `prompt_hash` (`back#9`), moderación multicapa, glosario (`reading_explanations`), evaluación PNL con idempotencia offline, amigos, enlaces compartibles y rachas compartidas |
 | `billing`, `subscriptions`, `access-requests` | **Implementado** | Planes `dolly`/`dolly_plus`/`dolly_pro`, Stripe Checkout/Portal + webhooks e idempotencia, modo manual |
 | `admin`, `logs`, `health`, `version` | **Implementado** | Panel administrativo, `audit_logs`, `error_logs`, traza por `requestId` y sondas Terminus |
@@ -135,4 +135,4 @@ src/
 ## Próximos pasos arquitecturales
 
 - Evaluar un lock distribuido (`pg_advisory_lock` o Redis) para operaciones concurrentes de billing (`M-4` / `back#150`) si el backend escala a múltiples réplicas.
-- Incorporar, si el equipo lo aprueba para el Criterio 12, canales adicionales de recuperación de contraseña (pregunta secreta, SMS y llamada telefónica) mediante una estrategia desacoplada y migración incremental `updates/02-*.sql`.
+- Completar las pruebas manuales de entrega SMS y llamada con credenciales reales de Twilio Trial una vez desplegado `v2.x` en `staging`.

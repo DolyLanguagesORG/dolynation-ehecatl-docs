@@ -86,9 +86,9 @@ archivo, sin plugins y sin exportar imágenes.
 | --- | --- |
 | **[Arquitectura](./diagrams/diagrama-de-arquitectura.md)** | Los cinco repositorios, los **19 módulos** del backend, el BFF/PWA del frontend, PostgreSQL y servicios externos |
 | **[Actores y casos de uso](./diagrams/diagrama-de-actores.md)** | Actores humanos, casos de uso del estudiante y servicios externos |
-| **[Entidad-relación (DER)](./diagrams/diagrama-de-ER%28Entidad-Relacion%29.md)** | Las **23 tablas vigentes** (283 columnas), sus claves y relaciones |
+| **[Entidad-relación (DER)](./diagrams/diagrama-de-ER%28Entidad-Relacion%29.md)** | Las **24 tablas vigentes** (301 columnas), sus claves y relaciones |
 | **[Secuencia — flujo principal](./diagrams/diagrama-de-secuencia.md)** | Generación de la lectura, diccionario con audio y evaluación PNL |
-| **[Secuencia — autenticación y seguridad](./diagrams/diagrama-de-secuencia-de-securidad.md)** | Login, MFA TOTP, validación CSRF en BFF, rotación de cookies `HttpOnly` y revocación por dispositivo |
+| **[Secuencia — autenticación y seguridad](./diagrams/diagrama-de-secuencia-de-securidad.md)** | Login, MFA TOTP, recuperación multi-canal (correo, pregunta, SMS y llamada), BFF CSRF y revocación por dispositivo |
 
 ## Diccionario de datos
 
@@ -122,13 +122,13 @@ archivo, sin plugins y sin exportar imágenes.
 
 - [`dolynation-atl-back` README](https://github.com/DolyLanguagesORG/dolynation-atl-back) — quick start, scripts, arquitectura del backend.
 - `TYPESCRIPT_STANDARDS.md` — reglas no negociables de TypeScript (en el repo del backend).
-- [`dolynation-tlalli-infra` README](https://github.com/DolyLanguagesORG/dolynation-tlalli-infra) — servicios dockerizados y schema PostgreSQL (23 tablas).
+- [`dolynation-tlalli-infra` README](https://github.com/DolyLanguagesORG/dolynation-tlalli-infra) — servicios dockerizados y schema PostgreSQL (24 tablas).
 
 ## Estado del proyecto
 
-- Backend (`dolynation-atl-back`): activo en `develop` (`v1.1.0`, **19 módulos**).
+- Backend (`dolynation-atl-back`): activo en `develop` (`v1.1.0`, **19 módulos** + recuperación multi-canal).
 - Frontend web (`dolynation-tonatiuh-front`): activo en `develop` (`v2.2.0`, Next.js `16.4.6`).
-- Infraestructura (`dolynation-tlalli-infra`): activa en `develop` (`v0.23.0`, schema de **23 tablas / 283 columnas**).
+- Infraestructura (`dolynation-tlalli-infra`): activa en `develop` (`v0.23.0`, schema de **24 tablas / 301 columnas**).
 - Landing pública (`dolynation-tetl-landing`): activa en `dev` y `staging`.
 - Staging actual (`https://stagingplay.dolynation.app`): corriendo **`v2.0.0`** (despliegue `v2.x` pendiente de corte final del equipo).
 - Mobile: pausado (fuera del alcance web `v2.x`).

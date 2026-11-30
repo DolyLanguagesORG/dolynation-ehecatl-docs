@@ -1,6 +1,6 @@
 # Diccionario de datos
 
-Modelo de la base PostgreSQL (**23 tablas activas**, **283 columnas** verificadas
+Modelo de la base PostgreSQL (**24 tablas activas**, **301 columnas** verificadas
 en paridad Drizzle/SQL). La fuente de verdad del DDL es
 `dolynation-tlalli-infra/database/postgres/01-init.sql`. Ver también
 [`../architecture/data-model.md`](../architecture/data-model.md).
@@ -10,7 +10,7 @@ en paridad Drizzle/SQL). La fuente de verdad del DDL es
 
 | Estado | Tablas |
 | --- | --- |
-| ✅ Existen (23) | `roles`, `users`, `user_oauth_accounts`, `user_mfa_backup_codes`, `user_settings`, `access_requests`, `auth_access_tokens`, `auth_email_tokens`, `readings`, `friendships`, `friend_invite_links`, `user_blocks`, `friend_streaks`, `friend_streak_days`, `reading_explanations`, `prompt_logs`, `moderated_categories`, `category_daily_usage`, `audit_logs`, `error_logs`, `billing_subscriptions`, `billing_payments`, `billing_webhook_events` |
+| ✅ Existen (24) | `roles`, `users`, `user_oauth_accounts`, `user_mfa_backup_codes`, `user_settings`, `access_requests`, `auth_access_tokens`, `auth_email_tokens`, `auth_recovery_otps`, `readings`, `friendships`, `friend_invite_links`, `user_blocks`, `friend_streaks`, `friend_streak_days`, `reading_explanations`, `prompt_logs`, `moderated_categories`, `category_daily_usage`, `audit_logs`, `error_logs`, `billing_subscriptions`, `billing_payments`, `billing_webhook_events` |
 | 🕓 Planificada (1) | `evaluations` (`infra#21`) |
 | 🔁 Sustituidas | `admins` (→ `roles` + `users.role_id`), `categories` (→ `moderated_categories`), `user_preferences` + `user_selected_categories` (→ `user_settings`), `vocabulary_logs` (→ `reading_explanations`) |
 
@@ -44,6 +44,11 @@ en paridad Drizzle/SQL). La fuente de verdad del DDL es
 | `mfa_enabled` | `BOOLEAN` | `NOT NULL, DEFAULT FALSE` | Indica si la autenticación multifactor (TOTP) está activa. |
 | `mfa_secret_encrypted` | `TEXT` | `NULL` | Secreto TOTP cifrado con AES-256-GCM en servidor. |
 | `mfa_enabled_at` | `TIMESTAMP` | `NULL` | Fecha de activación del MFA. |
+| `security_question` | `VARCHAR(80)` | `NULL` | Clave de pregunta secreta elegida (`first_pet`, etc.). |
+| `security_answer_hash` | `VARCHAR(255)` | `NULL` | Hash Argon2id de la respuesta secreta normalizada. |
+| `security_question_updated_at` | `TIMESTAMP` | `NULL` | Última actualización de la pregunta secreta. |
+| `phone_e164` | `VARCHAR(20)` | `NULL, INDEX` parcial | Número telefónico verificado en formato E.164 (`+5255...`). |
+| `phone_verified_at` | `TIMESTAMP` | `NULL` | Marca temporal de verificación del teléfono. |
 | `created_at` | `TIMESTAMP` | `NOT NULL` | Fecha de creación. |
 | `updated_at` | `TIMESTAMP` | `NULL` | Última modificación. |
 | `deleted_at` | `TIMESTAMP` | `NULL` | Soft delete. |
@@ -261,7 +266,25 @@ Almacena explicaciones contextuales de palabras/frases seleccionadas dentro de u
 
 Espejo local de suscripciones Stripe (`billing_subscriptions`), historial e idempotencia de pagos por `fulfilled_at` y sesión/factura única (`billing_payments`) y deduplicación atómica de eventos Stripe por `event_id` (`billing_webhook_events`). Ver columnas completas en [`../architecture/data-model.md`](../architecture/data-model.md).
 
-## 24. `evaluations` 🕓 planificada (`infra#21`)
+## 24. `auth_recovery_otps` ✅ existe
+
+| Campo | Tipo | Restricciones | Descripción |
+| --- | --- | --- | --- |
+| `id` | `SERIAL` | PK | Identificador del reto OTP de recuperación o verificación. |
+| `user_id` | `INTEGER` | `NOT NULL, FK users.id ON DELETE CASCADE` | Usuario propietario del código OTP. |
+| `purpose` | `VARCHAR(30)` | `NOT NULL, CHECK` | Propósito (`phone_verify` \| `password_reset`). |
+| `channel` | `VARCHAR(20)` | `NOT NULL, CHECK` | Canal de envío (`sms` \| `voice`). |
+| `target_phone_e164` | `VARCHAR(20)` | `NOT NULL` | Teléfono destino en formato internacional E.164. |
+| `code_hash` | `VARCHAR(64)` | `NOT NULL` | Hash SHA-256 del código de 6 dígitos (nunca en claro). |
+| `provider` | `VARCHAR(20)` | `NOT NULL, DEFAULT 'mock'` | Proveedor usado (`mock` \| `twilio`). |
+| `provider_ref` | `VARCHAR(120)` | `NULL` | SID/referencia devuelta por Twilio Verify, SMS o Call. |
+| `attempts` | `INTEGER` | `NOT NULL, DEFAULT 0` | Intentos fallidos acumulados sobre este OTP. |
+| `max_attempts` | `INTEGER` | `NOT NULL, DEFAULT 5` | Límite de intentos antes de bloquear el código. |
+| `expires_at` | `TIMESTAMP` | `NOT NULL, INDEX` | Expiración del código OTP (10 minutos). |
+| `consumed_at` | `TIMESTAMP` | `NULL` | Marca cuando el código se consumió o invalidó. |
+| `created_at` | `TIMESTAMP` | `NOT NULL, DEFAULT CURRENT_TIMESTAMP` | Fecha de emisión. |
+
+## 25. `evaluations` 🕓 planificada (`infra#21`)
 
 | Campo | Tipo | Restricciones | Descripción |
 | --- | --- | --- | --- |

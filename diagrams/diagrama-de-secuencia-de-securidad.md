@@ -1,8 +1,9 @@
-# Diagrama de secuencia — autenticación, MFA, BFF CSRF y sesiones
+# Diagrama de secuencia — autenticación, MFA, recuperación multi-canal y sesiones
 
 Inicio de sesión con segundo factor opcional (TOTP / códigos de respaldo),
 validación CSRF en el BFF de Next.js, acceso con *access token* (`token_version`),
-rotación del *refresh token* y revocación remota por dispositivo.
+rotación del *refresh token*, revocación remota por dispositivo y recuperación de
+contraseña multi-canal (correo, pregunta secreta, SMS y llamada telefónica).
 
 ```mermaid
 sequenceDiagram
@@ -10,8 +11,8 @@ sequenceDiagram
 
     actor U as Usuario
     participant FE as Next.js BFF (/api/v1 y OAuth)
-    participant BE as NestJS (Auth + MFA + Guards)
-    participant DB as PostgreSQL (23 tablas)
+    participant BE as NestJS (Auth + MFA + Recovery + Guards)
+    participant DB as PostgreSQL (24 tablas)
 
     Note over U,DB: FASE 1 - INICIO DE SESION Y RETO MFA OPCIONAL
 
@@ -59,9 +60,25 @@ sequenceDiagram
         BE->>DB: Incrementar users.token_version y marcar sesiones en deleted_at
         DB-->>BE: Todos los dispositivos quedan invalidados al instante
     end
+
+    Note over U,DB: FASE 4 - RECUPERACION DE CONTRASENA MULTI-CANAL (CORREO, PREGUNTA, SMS Y LLAMADA)
+
+    U->>FE: Elige correo, pregunta secreta, SMS o llamada en /forgot-password
+    FE->>BE: POST /api/v1/auth/recovery/options (con Turnstile)
+    alt Pregunta secreta
+        BE->>DB: Verificar security_answer_hash (Argon2id tiempo constante)
+    else Telefono SMS o llamada de voz (Twilio Verify v2 o TwiML)
+        BE->>DB: Guardar OTP SHA-256 en auth_recovery_otps y despachar SMS o Call
+        U->>FE: Envia codigo OTP de 6 digitos
+        FE->>BE: POST /api/v1/auth/recovery/phone/verify
+    else Correo electronico
+        FE->>BE: POST /api/v1/auth/forgot-password
+    end
+    BE-->>FE: Token de reset de un solo uso para /reset-password (revoca sesiones al confirmar)
 ```
 
 **Estado (`v2.x`):** implementado y verificado en CI tanto en backend
-(`test/auth.e2e-spec.ts`, `test/mfa-and-sessions.e2e-spec.ts`) como en frontend
-y BFF real (`src/lib/server/bff-csrf.test.ts`, `e2e/mfa-and-sessions.spec.ts`,
-`e2e/security-xss-csrf.spec.ts`).
+(`test/auth.e2e-spec.ts`, `test/mfa-and-sessions.e2e-spec.ts`,
+`test/password-recovery.e2e-spec.ts`) como en frontend y BFF real
+(`src/lib/server/bff-csrf.test.ts`, `e2e/mfa-and-sessions.spec.ts`,
+`e2e/password-recovery.spec.ts`, `e2e/security-xss-csrf.spec.ts`).

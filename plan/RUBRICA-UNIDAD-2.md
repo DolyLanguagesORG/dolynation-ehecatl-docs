@@ -126,9 +126,9 @@ así que **se renderizan de forma nativa en GitHub**.
 | --- | --- | --- |
 | [Arquitectura](../diagrams/diagrama-de-arquitectura.md) | `flowchart` | Los 5 repositorios, los **19 módulos** del backend, el BFF/PWA del frontend, la base de datos y los servicios externos |
 | [Actores y casos de uso](../diagrams/diagrama-de-actores.md) | `flowchart` | Actores humanos, casos de uso del estudiante y servicios externos |
-| [Entidad-relación](../diagrams/diagrama-de-ER%28Entidad-Relacion%29.md) | `erDiagram` | Evolución desde las **9 tablas** iniciales del anteproyecto hasta las **23 tablas vigentes** (**283 columnas**), sus claves y relaciones |
+| [Entidad-relación](../diagrams/diagrama-de-ER%28Entidad-Relacion%29.md) | `erDiagram` | Evolución desde las **9 tablas** iniciales del anteproyecto hasta las **24 tablas vigentes** (**301 columnas**), sus claves y relaciones |
 | [Secuencia: flujo principal](../diagrams/diagrama-de-secuencia.md) | `sequenceDiagram` | Generación, diccionario contextual y evaluación PNL |
-| [Secuencia: autenticación y seguridad](../diagrams/diagrama-de-secuencia-de-securidad.md) | `sequenceDiagram` | Login, MFA TOTP, validación CSRF en BFF, cookies `HttpOnly` y revocación por dispositivo |
+| [Secuencia: autenticación y seguridad](../diagrams/diagrama-de-secuencia-de-securidad.md) | `sequenceDiagram` | Login, MFA TOTP, recuperación multi-canal (correo, pregunta secreta, SMS y llamada), validación CSRF en BFF, cookies `HttpOnly` y revocación por dispositivo |
 
 Los cinco están **validados con el motor de Mermaid** (10.9.8 y 11.17.2) leyendo
 el bloque tal como GitHub lo recibe.
@@ -137,8 +137,18 @@ el bloque tal como GitHub lo recibe.
 
 Estructura de datos documentada a detalle: nombre de tabla, campos, tipos,
 restricciones, llaves primarias y foráneas y descripciones claras. Las
-**23 tablas** actuales coinciden **campo por campo** con el diagrama
+**24 tablas** actuales coinciden **campo por campo** con el diagrama
 entidad-relación y el SQL (`01-init.sql`).
+
+### 10. Recuperación de contraseñas multi-canal (Entrega de proyecto, Criterio 12) — ✅ Implementado en desarrollo
+
+Implementación desacoplada y probada en desarrollo para los **4 canales**
+exigidos en rúbrica (correo electrónico Brevo SMTP, pregunta secreta con hash
+Argon2id en tiempo constante, mensaje **SMS** y **llamada telefónica** vía
+`PhoneRecoveryProvider` con soporte **Twilio Verify v2** / fallback TwiML en
+`staging`/`prod` y proveedor `mock` en desarrollo y CI). La validación manual
+con credenciales reales de Twilio Trial queda pendiente de autorización de
+despliegue en `staging`.
 
 | Evidencia | Dónde |
 | --- | --- |

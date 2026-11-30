@@ -6,7 +6,7 @@ mapea las tablas para type-safety.
 
 ## Estado actual vs. planificado
 
-Las **23 tablas** vigentes (**283 columnas** verificadas entre Drizzle y SQL en
+Las **24 tablas** vigentes (**301 columnas** verificadas entre Drizzle y SQL en
 CI mediante `check-schema-parity.mjs`) se definen en
 `database/postgres/01-init.sql` (repositorio `dolynation-tlalli-infra`). El
 backend usa Drizzle ORM únicamente para type-safety; los cambios de DDL siempre
@@ -15,13 +15,14 @@ nacen en `dolynation-tlalli-infra`.
 | Tabla / cambio | Estado | Dónde | Issue |
 | --- | --- | --- | --- |
 | `roles` | **Existe** (`student`, `admin`; reemplaza a la antigua tabla `admins`) | `01-init.sql` | — |
-| `users` | **Existe** (incluye `role_id`, `subscription_tier`, `stripe_customer_id`, `email_verified_at`, `locale`, `token_version`, `mfa_enabled`, `mfa_secret_encrypted`, `mfa_enabled_at`) | `01-init.sql` / `updates/01` | `infra#196`, `infra#351` |
+| `users` | **Existe** (incluye `role_id`, `subscription_tier`, `stripe_customer_id`, `email_verified_at`, `locale`, `token_version`, campos MFA y recuperación: `security_question`, `security_answer_hash`, `phone_e164`, `phone_verified_at`) | `01-init.sql` / `updates/01`, `updates/02` | `infra#196`, `infra#351`, `infra#362` |
 | `user_oauth_accounts` | **Existe** (identidades Google y Microsoft Entra ID vinculadas por `provider` + `provider_user_id`) | `01-init.sql` | `back#185` |
 | `user_mfa_backup_codes` | **Existe** (8 códigos SHA-256 de respaldo de un solo uso para MFA) | `01-init.sql` / `updates/01` | `infra#351` |
 | `user_settings` | **Existe** (`preferred_language`, `selected_languages`, `last_language_change_at`, `language_change_credits`, `preferred_categories`, `saved_categories`) | `01-init.sql` | `infra#22` |
 | `access_requests` | **Existe** (solicitudes manuales cuando `ACCESS_REQUESTS_ENABLED=true`) | `01-init.sql` | — |
 | `auth_access_tokens` | **Existe** (refresh tokens opacos rotados en cookie `HttpOnly` desde el BFF + `ip_address`, `user_agent`, `device_label`) | `01-init.sql` / `updates/01` | `infra#351` |
 | `auth_email_tokens` | **Existe** (confirmación de cuenta y restablecimiento de contraseña) | `01-init.sql` | — |
+| `auth_recovery_otps` | **Existe** (códigos OTP de 6 dígitos SHA-256 para verificación de teléfono y reset por SMS/llamada) | `01-init.sql` / `updates/02` | `infra#362` |
 | `readings` | **Existe** (incluye `origin_type`, `source_reading_id`, `friend_streak_day_id`, `evaluation_operation_id`, `prompt_hash`) | `01-init.sql` | `back#9` |
 | `friendships` | **Existe** (solicitudes y relaciones de amistad con origen `email` \| `invite_link`) | `01-init.sql` | — |
 | `friend_invite_links` | **Existe** (enlaces compartibles almacenados por `token_hash`, cupo y vigencia) | `01-init.sql` | — |
@@ -70,6 +71,11 @@ Los cambios de schema se hacen **en `dolynation-tlalli-infra`**, nunca en el bac
 | `mfa_enabled` | `BOOLEAN` | `NOT NULL`, default `FALSE` |
 | `mfa_secret_encrypted` | `TEXT` | Nullable; secreto TOTP cifrado AES-256-GCM |
 | `mfa_enabled_at` | `TIMESTAMP` | Nullable; fecha de habilitación de MFA |
+| `security_question` | `VARCHAR(80)` | Nullable; clave del catálogo de pregunta secreta |
+| `security_answer_hash` | `VARCHAR(255)` | Nullable; hash Argon2id de respuesta normalizada |
+| `security_question_updated_at` | `TIMESTAMP` | Nullable; fecha de actualización de pregunta secreta |
+| `phone_e164` | `VARCHAR(20)` | Nullable; número E.164 (índice parcial `idx_users_phone_e164`) |
+| `phone_verified_at` | `TIMESTAMP` | Nullable; marca temporal de verificación telefónica |
 | `created_at` | `TIMESTAMP` | `NOT NULL` |
 | `updated_at` | `TIMESTAMP` | Nullable |
 | `deleted_at` | `TIMESTAMP` | Soft delete |
@@ -115,6 +121,26 @@ Sesiones y tokens de refresco persistidos. Almacena también los metadatos de di
 | `user_agent` | `VARCHAR(512)` | Nullable; `User-Agent` |
 | `device_label` | `VARCHAR(120)` | Nullable; navegador y sistema operativo legibles |
 | `created_at` / `updated_at` / `last_used_at` / `expires_at` / `deleted_at` | `TIMESTAMP` | Ciclo de vida y revocación (`deleted_at`) |
+
+## `auth_recovery_otps`
+
+Retos OTP temporales de 6 dígitos (10 minutos de vigencia, máximo 5 intentos) usados para verificar números telefónicos E.164 y restablecer contraseña por SMS o llamada telefónica.
+
+| Columna | Tipo | Notas |
+| --- | --- | --- |
+| `id` | `SERIAL` | PK |
+| `user_id` | `INTEGER` | `NOT NULL`, FK `users.id` (`ON DELETE CASCADE`) |
+| `purpose` | `VARCHAR(30)` | `'phone_verify'` \| `'password_reset'` |
+| `channel` | `VARCHAR(20)` | `'sms'` \| `'voice'` |
+| `target_phone_e164` | `VARCHAR(20)` | Número telefónico destino E.164 |
+| `code_hash` | `VARCHAR(64)` | Hash SHA-256 del código OTP |
+| `provider` | `VARCHAR(20)` | `'mock'` \| `'twilio'` |
+| `provider_ref` | `VARCHAR(120)` | Nullable; SID de Twilio Verify / Message / Call |
+| `attempts` | `INTEGER` | `NOT NULL`, default `0` |
+| `max_attempts` | `INTEGER` | `NOT NULL`, default `5` |
+| `expires_at` | `TIMESTAMP` | `NOT NULL` |
+| `consumed_at` | `TIMESTAMP` | Nullable; marcado al validar o agotar intentos |
+| `created_at` | `TIMESTAMP` | `NOT NULL`, default `CURRENT_TIMESTAMP` |
 
 ## `readings`
 

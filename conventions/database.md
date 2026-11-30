@@ -19,9 +19,10 @@ El schema pertenece a [`dolynation-tlalli-infra`](https://github.com/DolyLanguag
 
 ```
 database/postgres/
-├── 01-init.sql                         # El schema COMPLETO (23 tablas activas)
+├── 01-init.sql                         # El schema COMPLETO (24 tablas activas)
 └── updates/
-    └── 01-mfa-and-sessions.sql         # Script incremental idempotente para bases existentes
+    ├── 01-mfa-and-sessions.sql         # Script incremental idempotente MFA y sesiones
+    └── 02-password-recovery.sql        # Script incremental idempotente recuperación multi-canal
 ```
 
 El modelo de datos documentado está en
@@ -30,9 +31,9 @@ El modelo de datos documentado está en
 ## Fase 1 y transición incremental (`01-init.sql` + `updates/`)
 
 **El schema base se define en un solo archivo**: `database/postgres/01-init.sql`.
-Además, existe el primer script incremental idempotente
-`database/postgres/updates/01-mfa-and-sessions.sql` para actualizar bases que ya
-tienen datos sin recrear el volumen.
+Además, existen los scripts incrementales idempotentes
+`updates/01-mfa-and-sessions.sql` y `updates/02-password-recovery.sql` para
+actualizar bases existentes que ya tienen datos sin recrear el volumen.
 
 ### Por qué no basta con editar el archivo
 
@@ -105,18 +106,19 @@ cambio de schema normal.
 
 ## Tablas
 
-Las **23 tablas** (**283 columnas**) del schema vigente en `01-init.sql`:
+Las **24 tablas** (**301 columnas**) del schema vigente en `01-init.sql`:
 
 | Tabla | Propósito |
 | --- | --- |
 | `roles` | Catálogo de roles RBAC (`student`, `admin`); reemplaza a la antigua tabla `admins` |
-| `users` | Cuentas, hash Argon2id (`password`, nullable en OAuth), `role_id`, `subscription_tier`, `stripe_customer_id`, `email_verified_at`, `locale`, `token_version`, campos MFA (`mfa_enabled`, `mfa_secret_encrypted`, `mfa_enabled_at`), racha y soft delete |
+| `users` | Cuentas, hash Argon2id (`password`, nullable en OAuth), `role_id`, `subscription_tier`, `stripe_customer_id`, `email_verified_at`, `locale`, `token_version`, MFA (`mfa_*`), recuperación multi-canal (`security_question`, `security_answer_hash`, `phone_e164`, `phone_verified_at`), racha y soft delete |
 | `user_oauth_accounts` | Identidades externas OAuth/OIDC vinculadas (Google y Microsoft Entra ID) |
 | `user_mfa_backup_codes` | Códigos de respaldo SHA-256 de un solo uso para MFA TOTP |
 | `user_settings` | Preferencias por usuario: idiomas prioritarios, créditos de cambio anual y categorías elegidas/guardadas |
 | `access_requests` | Solicitudes manuales de plan o desbloqueo de idioma cuando `ACCESS_REQUESTS_ENABLED=true` |
 | `auth_access_tokens` | Refresh tokens persistidos con hash, expiración y metadatos de dispositivo (`ip_address`, `user_agent`, `device_label`) |
 | `auth_email_tokens` | Tokens de un solo uso para confirmación de cuenta y restablecimiento de contraseña |
+| `auth_recovery_otps` | Códigos OTP SHA-256 de 6 dígitos con control de intentos (`max_attempts`) para verificación telefónica y reset por SMS o llamada |
 | `readings` | Lecturas generadas, origen social (`origin_type`, `source_reading_id`, `friend_streak_day_id`), caché (`prompt_hash`), idempotencia offline (`evaluation_operation_id`) y estado |
 | `friendships` | Solicitudes y relaciones de amistad entre estudiantes |
 | `friend_invite_links` | Enlaces de invitación almacenados por `token_hash` con límite de usos y expiración |
@@ -133,8 +135,8 @@ Las **23 tablas** (**283 columnas**) del schema vigente en `01-init.sql`:
 | `billing_payments` | Historial e idempotencia (`fulfilled_at`) de suscripciones, facturas y `language_unlock` |
 | `billing_webhook_events` | Deduplicación atómica de webhooks Stripe por `event_id` |
 
-La CI de infra (`schema-sql`) comprueba que el schema aplique limpio (23 tablas y
-paridad exacta de 283 columnas con Drizzle) y el job `schema-runner` prueba el
+La CI de infra (`schema-sql`) comprueba que el schema aplique limpio (24 tablas y
+paridad exacta de 301 columnas con Drizzle) y el job `schema-runner` prueba el
 runner de punta a punta (aplicar, reaplicar y negarse a borrar una base con
 datos).
 
