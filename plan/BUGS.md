@@ -61,6 +61,7 @@ _Ninguno._
 | `BUG-018` | [`landing#46`](https://github.com/DolyLanguagesORG/dolynation-tetl-landing/issues/46) | — | — | Corregir caché de sprites en staging y recorrido directo de Doly en accesos rápidos | — | 2026-11-25 |
 | `BUG-019` | [`front#204`](https://github.com/DolyLanguagesORG/dolynation-tonatiuh-front/issues/204) | — | — | Protección ante recarga/navegación, sincronización de racha, validación unificada de categorías y mejoras UX | — | 2026-11-26 |
 | `BUG-020` | [`infra#350`](https://github.com/DolyLanguagesORG/dolynation-tlalli-infra/issues/350) | — | — | fix(ci): corregir workflow smoke-test.yml y alinear release.target en versions.yml | Sprint 5: Calidad, integración y release v1.0.0 | 2026-11-30 |
+| `BUG-021` | [`back#225`](https://github.com/DolyLanguagesORG/dolynation-atl-back/issues/225) | — | — | fix(auth): usar locale corto y fallback automatico en Twilio Verify v2 | — | 2026-11-30 |
 
 ## Hallazgos de auditoria sin issue propia
 

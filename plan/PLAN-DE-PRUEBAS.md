@@ -4,9 +4,10 @@
 > herramientas, quién prueba cada cosa y cuándo se puede dar por buena una
 > entrega.
 >
-> **Alcance de la versión:** la **`v2.x`** de la aplicación
-> (`dolynation-atl-back v1.1.0`, `dolynation-tonatiuh-front v2.2.0`,
-> `dolynation-tlalli-infra v0.23.0`, `app_version: 2.2.0` en `versions.yml`):
+> **Alcance de la versión:** la **`v2.3.0`** de la aplicación
+> (`dolynation-atl-back v1.2.1`, `dolynation-tonatiuh-front v2.3.0`,
+> `dolynation-tlalli-infra v0.24.0`, `app_version: 2.3.0` en `versions.yml`,
+> desplegada en `staging` vía `rc-2.3.0`):
 > registro, verificación y recuperación de cuenta, MFA TOTP y multisesiones por
 > dispositivo, OAuth PKCE (Google/Microsoft), lecturas con IA, diccionario
 > contextual y glosario personal, evaluación por lenguaje natural, progreso y
@@ -82,7 +83,7 @@
 Prueban una función, un guard o un servicio sin tocar la base de datos ni la red.
 
 - **Backend** (`dolynation-atl-back`): **81 suites** `*.spec.ts` junto al
-  código, con `ts-jest` (**690 tests**). Configuración en `jest.config.ts`.
+  código, con `ts-jest` (**691 tests**). Configuración en `jest.config.ts`.
 - **Frontend** (`dolynation-tonatiuh-front`): **66 suites** `*.test.ts` /
   `*.test.tsx` con `next/jest` y `@testing-library/react` (**318 tests**).
   Configuración en `jest.config.mjs`.
@@ -126,11 +127,12 @@ CI) y hacen peticiones HTTP con `supertest`.
 
 ### 3.4 De interfaz (E2E de navegador) — Playwright
 
-- `dolynation-tonatiuh-front`, con `playwright.config.ts`.
+- **Frontend** (`dolynation-tonatiuh-front`), con `playwright.config.ts`.
 - En CI levanta el servidor Next.js real e incluye **17 specs activos (60
   tests en Chromium/offline)** con mock API controlado
   (`e2e/support/mock-api.ts`) más `e2e/live-backend.spec.ts` cuando se define
-  `E2E_TARGET`.
+  `E2E_TARGET` (`5/5` tests del proyecto `offline` verificados también en local
+  contra `standalone` + Service Worker `/serwist/sw.js` activo).
 - En el flujo de seguridad `e2e/security-xss-csrf.spec.ts`, las mutaciones se
   disparan contra el **Route Handler real `/api/v1/[...path]`** del BFF para
   comprobar `403 RESOURCE_FORBIDDEN` y `Vary: Origin`.
@@ -191,13 +193,13 @@ Scripts de `dolynation-tlalli-infra`, que corren **dentro** del deploy o bajo de
 
 ### 4.1 Cobertura medida en CI (`2026-11-30`)
 
-| | Backend (`atl-back #46472772341`) | Frontend (`tonatiuh-front #46475067731`) |
+| | Backend (`atl-back #46514453168`, `v1.2.1`) | Frontend (`tonatiuh-front #46518354920`, `v2.3.0`) |
 | --- | --- | --- |
 | Cómo se mide | `npm run test:cov` (`jest --coverage`) | `npm test -- --coverage` |
 | Umbral | **70 %** de líneas y sentencias (`coverageThreshold` en `jest.config.ts`) | **Informativo**: se mide y publica en cada PR sin bloquear |
 | Artefacto | `backend-coverage` | `frontend-coverage` |
 | Retención | 7 días | 14 días |
-| Medido en `develop` | **73.45 %** sentencias · **74.65 %** líneas (81 suites, 690 tests) | **66.01 %** sentencias · **67.43 %** líneas (66 suites, 318 tests) |
+| Medido en `develop` | **73.47 %** sentencias · **59.32 %** ramas · **64.04 %** funciones · **74.68 %** líneas (81 suites, 691 tests) | **66.01 %** sentencias · **56.12 %** ramas · **63.62 %** funciones · **67.43 %** líneas (66 suites, 318 tests) |
 
 > **El frontend no tiene umbral bloqueante aún.** Medir es el paso previo a
 > exigirlo: el artefacto `frontend-coverage` ya se publica en cada corrida de

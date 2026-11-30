@@ -1,6 +1,6 @@
 # Diagrama de arquitectura
 
-Estructura del sistema (`v2.x`): los cinco repositorios activos, los **19
+Estructura del sistema (`v2.3.0`): los cinco repositorios activos, los **19
 módulos** del backend, el BFF seguro de Next.js con PWA offline, la landing
 estática, la base de **24 tablas** y los servicios externos.
 
@@ -22,7 +22,7 @@ flowchart TB
         FE_STRIPE["UI Stripe Elements + Turnstile + MFA QR SVG"]
     end
 
-    subgraph BACK["dolynation-atl-back · NestJS 11 (v1.1.0)"]
+    subgraph BACK["dolynation-atl-back · NestJS 11 (v1.2.1)"]
         subgraph MODULES["19 modulos de negocio e integracion"]
             M_AUTH["auth + oauth (Google / Microsoft) + MFA TOTP + sesiones + recovery/"]
             M_STUDY["readings, evaluation, history, content, moderation, friendships"]
