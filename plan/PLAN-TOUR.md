@@ -85,13 +85,14 @@ recorrido con un candado activo, el `Escape` del recorrido no actúa si hay
 un `<dialog>` abierto (si no, un solo `Escape` cerraría los dos) y el hub
 **se cierra antes** de arrancar el recorrido.
 
-## 4. Los cinco recorridos
+## 4. Los seis recorridos
 
 | Recorrido | Dónde vive | Qué enseña |
 | --- | --- | --- |
 | **Primeros pasos** | `/` | El menú, la racha, la generación rápida, las lecturas, el glosario y el perfil |
 | **Crear una lectura** | `/generate` | El idioma meta, los dominios temáticos, la complejidad, la longitud y el botón de generar |
-| **Leer y evaluar** | `/readings/:id` | La barra, el texto, el glosario de la lectura, la descarga sin conexión y la evaluación |
+| **Mis lecturas** | `/readings` | La lista, los filtros, crear otra y borrar (con el aviso de que borrar no devuelve la cuota) |
+| **Leer y evaluar** | `/readings/:id` | La barra, el texto, el glosario de la lectura, la descarga sin conexión, y **qué te pide la evaluación y cómo te califica** |
 | **Tu perfil y tu plan** | `/profile` | El expediente, el calendario de racha, las preferencias y la suscripción |
 | **Tu glosario** | `/glossary` | Los contadores, los filtros, el buscador y las entradas |
 
@@ -106,9 +107,10 @@ tiene que acordarse de dónde estaba el tutorial.
 
 **¿Textos estáticos o dinámicos?** Estáticos, en los cuatro idiomas de la
 interfaz (`src/i18n/locales/*.json`), pero **con una capa dinámica encima**:
-el hub sabe si la persona tiene lecturas (si no, el recorrido de leer lo dice
-y ofrece crear una), y un paso puede tener una condición (`when`) según el
-estado real.
+el `body` de un paso puede ser una **función del estado real** (con cero
+lecturas se explica otra cosa) y un paso puede tener una condición (`when`)
+según el estado (el de la evaluación solo aparece si la lectura sigue sin
+evaluarse).
 
 **¿Se mide?** Sí, pero sin infraestructura nueva. El motor emite un
 `CustomEvent("doly:tour")` en `window` con los momentos `start`, `step`,
@@ -138,27 +140,41 @@ texto nuevo merece otra vuelta.
    `target` (el selector del ancla), el `title`, el `body` y, si hace falta,
    el `when`.
 3. Marcar el elemento que se resalta con `data-tour="<id>"`.
-4. Añadir el `id` a `TOUR_IDS` (`tour-types.ts`).
+4. Añadir el `id` a `TOUR_IDS` (`tour-types.ts`) y su icono al hub
+   (`tour-hub-dialog.tsx`).
 5. Si el recorrido necesita una pantalla que cargue datos, avisar con
-   `useTourHost("<id>", isReady)` para que arranque cuando esté listo.
+   `useTourHost("<id>", isReady)`: esa llamada es la que hace que el
+   recorrido **se enseñe solo** la primera vez que la persona llega a la
+   pantalla (y la que lo arranca cuando llega desde el hub).
+6. Si el texto depende de lo que la persona tiene, el `body` del paso es
+   una **función** del estado real (y la pantalla publica los recuentos
+   con `useTourRunContext`).
 
-El test de las anclas se encarga de que el paso 3 no se olvide.
+El test de las anclas se encarga de que el paso 3 no se olvide, y el
+simulador de las pruebas (`e2e/support/mock-api.ts`) de que un recorrido
+nuevo no aparezca solo en todas las pruebas.
 
 ## 8. El proceso de las ramas
 
-Tres PRs con **squash** contra `develop` (nunca a `main`):
+PRs con **squash** contra `develop` (nunca a `main`):
 
 | PR | Qué |
 | --- | --- |
 | [`#219`](https://github.com/DolyLanguagesORG/dolynation-tonatiuh-front/pull/219) | El motor (tipos, memoria, motor, velo) y el recorrido de primeros pasos |
 | [`#221`](https://github.com/DolyLanguagesORG/dolynation-tonatiuh-front/pull/221) | Los otros cuatro recorridos, sus anclas y sus textos |
 | [`#223`](https://github.com/DolyLanguagesORG/dolynation-tonatiuh-front/pull/223) | El hub, el botón `?`, el modal de bienvenida y las pruebas de extremo a extremo |
+| [`#224`](https://github.com/DolyLanguagesORG/dolynation-tonatiuh-front/pull/224) | El contenido exacto (los textos que mentían, los criterios de la evaluación y el recorrido de «Mis lecturas») |
+| [`#226`](https://github.com/DolyLanguagesORG/dolynation-tonatiuh-front/pull/226) | El botón flotante y la entrada «Ayuda» del menú |
+| [`#228`](https://github.com/DolyLanguagesORG/dolynation-tonatiuh-front/pull/228) | Los recorridos de primera vez, uno por pantalla |
 
 ## 9. Lo que NO se hace (todavía)
 
 - **No hay analítica**: el evento existe, pero no hay a quién mandárselo.
 - **No hay recorrido de "amigos"**: el módulo existe (`front#115`), pero su
-  recorrido no se ha escrito. Cuando se escriba, será un sexto `TourId`.
+  recorrido no se ha escrito. Cuando se escriba, será un séptimo `TourId`.
+- **El recorrido de "crear una lectura" se lanza al llegar a la pantalla**,
+  que es justo cuando la persona va a crear una. Si molesta, se puede
+  cambiar a "después de la primera lectura creada" (es una línea).
 - **No se toca el carril de la PWA**: el tour es una capa de UI y entra en la
   v1. Cuando la PWA se integre, el tour viajará con ella (y además valdrá
   **sin conexión**: es local entero).
