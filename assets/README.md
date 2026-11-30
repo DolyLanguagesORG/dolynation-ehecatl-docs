@@ -27,6 +27,13 @@ Word/PDF, capturas, presentaciones y logos.
 | [`logos/dolynation-cara-frente-sticker.png`](./logos/dolynation-cara-frente-sticker.png) | Solo cara de frente (v5), sticker con borde blanco y sombra | PNG RGBA `512×512` |
 | [`logos/dolynation-cara-frente-sticker-plano.png`](./logos/dolynation-cara-frente-sticker-plano.png) | Solo cara de frente (v5), sticker con borde blanco plano | PNG RGBA `512×512` |
 
+## Capturas del manual de usuario
+
+Las capturas de `v1.0.0` que usa el
+[manual de usuario](../manual/MANUAL-DE-USUARIO.md) están en
+[`capturas/manual/`](./capturas/manual/). Se tomaron con datos de ejemplo
+(ningún dato es real) y a `1440×900`.
+
 ## Wireframes y prototipo
 
 Las capturas de pantalla del prototipo de la Unidad 1 se conservan en [`../anteproyecto/assets/wireframes/README.md`](../anteproyecto/assets/wireframes/README.md).
