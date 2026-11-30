@@ -17,6 +17,8 @@ Planificación del producto y seguimiento del trabajo.
   casos por flujo para validar `dev` (VPN) y `staging`.
 - [BUGS.md](./BUGS.md) — **índice de bugs conocidos (`BUG-001`...)**: ID estable,
   severidad, entorno y enlace a cada issue. Se regenera automáticamente.
+- [PLAN-TOUR.md](./PLAN-TOUR.md) — **el tour de la app**: los recorridos
+  guiados de dentro, su motor y cómo se añade uno nuevo.
 - [PLAN-PWA-OFFLINE.md](./PLAN-PWA-OFFLINE.md) — **la PWA y el modo offline**
   (la v2): qué es, la arquitectura, el proceso de las ramas y las fases. Se
   trabaja en su propia rama, `feat/issue-131-pwa`.
