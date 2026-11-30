@@ -1,72 +1,67 @@
-# Diagrama de secuencia — autenticación y tokens
+# Diagrama de secuencia — autenticación, MFA, BFF CSRF y sesiones
 
-Inicio de sesión, acceso con *access token* y rotación del *refresh token*.
+Inicio de sesión con segundo factor opcional (TOTP / códigos de respaldo),
+validación CSRF en el BFF de Next.js, acceso con *access token* (`token_version`),
+rotación del *refresh token* y revocación remota por dispositivo.
 
 ```mermaid
 sequenceDiagram
     autonumber
 
     actor U as Usuario
-    participant FE as Next.js (Cliente)
-    participant BE as NestJS (API)
-    participant DB as PostgreSQL
+    participant FE as Next.js BFF (/api/v1 y OAuth)
+    participant BE as NestJS (Auth + MFA + Guards)
+    participant DB as PostgreSQL (23 tablas)
 
-    Note over U,DB: FASE 1: INICIO DE SESIÓN
+    Note over U,DB: FASE 1 - INICIO DE SESION Y RETO MFA OPCIONAL
 
-    U->>FE: Ingresa email y contraseña
-    FE->>BE: POST /api/v1/auth/login<br/>Body: email, password
-    BE->>DB: Buscar usuario por email
-    DB-->>BE: Retorna registro del usuario (incluye password)
-    BE->>BE: Comparar contraseña con argon2.verify()
+    U->>FE: Ingresa correo/contraseña o autoriza OAuth PKCE
+    FE->>FE: validateBffCsrf verifica Origin, Referer y Sec-Fetch-Site
+    FE->>BE: POST /api/v1/auth/login o oauth/:provider/exchange
+    BE->>DB: Verificar usuario (Argon2id o vinculo OIDC) y estado MFA
+    alt Cuenta tiene mfa_enabled = true
+        BE-->>FE: HTTP 200 mfaRequired=true + mfaChallengeToken (temporal)
+        FE-->>U: Guardar reto en cookie HttpOnly doly_mfa_challenge y pedir codigo
+        U->>FE: Envia codigo TOTP de 6 digitos o codigo de respaldo
+        FE->>BE: POST /api/v1/auth/mfa/verify (con challenge + codigo)
+        BE->>DB: Descifrar secreto AES-256-GCM o consumir hash SHA-256 en user_mfa_backup_codes
+    end
+    BE->>DB: Persistir hash de Refresh Token + IP, user_agent y device_label en auth_access_tokens
+    BE-->>FE: Access Token JWT (con token_version) + Refresh Token opaco
+    FE-->>U: Guardar refresh en cookie HttpOnly SameSite=Lax y JWT en memoria
 
-    alt Credenciales válidas
-        BE->>BE: Generar Access Token (JWT - 15 min)
-        BE->>BE: Generar Refresh Token (30 días)
-        Note over BE,DB: Flujo objetivo pendiente: persistir hash del Refresh Token en auth_access_tokens
-        BE-->>FE: HTTP 200 OK<br/>Access Token + Refresh Token + User Info
-        FE->>FE: Guardar Access Token en memoria/contexto
-        Note over FE: Refresh Token en almacenamiento seguro, evitar localStorage
-        FE-->>U: Redirigir al Dashboard de Usuario
-    else Credenciales inválidas
-        BE-->>FE: HTTP 401 Unauthorized<br/>Mensaje genérico
-        FE-->>U: Mostrar error de autenticación
+    Note over U,DB: FASE 2 - PETICION PROTEGIDA CON CSRF BFF Y TOKEN VERSION
+
+    U->>FE: Solicita accion mutante (ej. generar lectura o configurar perfil)
+    FE->>FE: validateBffCsrf() rechaza origenes cruzados con HTTP 403 RESOURCE_FORBIDDEN
+    FE->>BE: POST /api/v1/... con Bearer JWT
+    BE->>BE: JwtAuthGuard valida firma JWT y compara token_version contra DB
+    alt Token vigente y version coincide
+        BE-->>FE: HTTP 200 / 201 OK
+        FE-->>U: Respuesta renderizada de forma segura (escape JSX anti-XSS)
+    else Token expirado o token_version revocado
+        BE-->>FE: HTTP 401 Unauthorized
     end
 
-    Note over U,DB: FASE 2: PETICIÓN PROTEGIDA CON ACCESS TOKEN
+    Note over U,DB: FASE 3 - ROTACION, REVOCACION POR DISPOSITIVO Y CIERRE GLOBAL
 
-    U->>FE: Intenta generar una lectura
-    FE->>BE: POST /api/v1/readings<br/>Authorization: Bearer JWT
-    BE->>BE: JwtAuthGuard valida firma y expiración del JWT
-
-    alt Access Token válido
-        BE->>BE: Procesar petición y llamar a IA
-        BE-->>FE: HTTP 201 Created<br/>Lectura generada
-        FE-->>U: Mostrar lectura
-    else Access Token expirado o inválido
-        BE-->>FE: HTTP 401 Unauthorized
-        Note over FE,BE: Flujo objetivo: iniciar renovación automática del token
-    end
-
-    Note over U,DB: FASE 3: ROTACIÓN DEL REFRESH TOKEN (FLUJO OBJETIVO PENDIENTE)
-
-    FE->>BE: POST /api/v1/auth/refresh<br/>Body: refreshToken
-    BE->>DB: Buscar y validar Refresh Token no revocado
-
-    alt Refresh Token válido
-        BE->>DB: Revocar Refresh Token anterior (deleted_at)
-        BE->>BE: Generar nuevo Access Token y Refresh Token
-        BE->>DB: Guardar hash del nuevo Refresh Token
-        DB-->>BE: Confirmación de persistencia
-        BE-->>FE: HTTP 200 OK<br/>Nuevo Access Token + Nuevo Refresh Token
-        FE->>FE: Actualizar tokens almacenados
-        FE->>BE: Reintentar petición original con nuevo Access Token
-    else Refresh Token revocado o inválido
-        BE-->>FE: HTTP 401 Unauthorized
-        FE->>FE: Limpiar tokens y estado de sesión
-        FE-->>U: Redirigir al Login
+    alt Rotacion silenciosa en BFF
+        FE->>BE: POST /api/v1/auth/refresh con cookie HttpOnly
+        BE->>DB: Validar registro activo y rotar hash en auth_access_tokens
+        BE-->>FE: Nuevo Access Token + nueva cookie HttpOnly
+    else Revocar sesion remota individual
+        U->>FE: Pulsa Revocar acceso en /profile
+        FE->>BE: DELETE /api/v1/auth/sessions/:id
+        BE->>DB: Marcar deleted_at en auth_access_tokens
+    else Cerrar todos los dispositivos (logout-all)
+        U->>FE: Pulsa Cerrar todos los dispositivos
+        FE->>BE: POST /api/v1/auth/logout-all
+        BE->>DB: Incrementar users.token_version y marcar sesiones en deleted_at
+        DB-->>BE: Todos los dispositivos quedan invalidados al instante
     end
 ```
 
-
-**Estado:** el hash de contraseñas con Argon2id y el JWT con expiración ya están implementados. La **persistencia, rotación y revocación del refresh token** en `auth_access_tokens` es el flujo objetivo que implementa `back#4`.
-
+**Estado (`v2.x`):** implementado y verificado en CI tanto en backend
+(`test/auth.e2e-spec.ts`, `test/mfa-and-sessions.e2e-spec.ts`) como en frontend
+y BFF real (`src/lib/server/bff-csrf.test.ts`, `e2e/mfa-and-sessions.spec.ts`,
+`e2e/security-xss-csrf.spec.ts`).

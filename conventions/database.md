@@ -19,16 +19,20 @@ El schema pertenece a [`dolynation-tlalli-infra`](https://github.com/DolyLanguag
 
 ```
 database/postgres/
-└── 01-init.sql                         # El schema COMPLETO, en un solo archivo
+├── 01-init.sql                         # El schema COMPLETO (23 tablas activas)
+└── updates/
+    └── 01-mfa-and-sessions.sql         # Script incremental idempotente para bases existentes
 ```
 
 El modelo de datos documentado está en
 [`architecture/data-model.md`](../architecture/data-model.md).
 
-## Fase 1 (la actual): el schema en un solo archivo
+## Fase 1 y transición incremental (`01-init.sql` + `updates/`)
 
-**El schema se cambia en un solo lugar**: `database/postgres/01-init.sql`.
-**No hay carpeta `updates/`** mientras producción no tenga datos.
+**El schema base se define en un solo archivo**: `database/postgres/01-init.sql`.
+Además, existe el primer script incremental idempotente
+`database/postgres/updates/01-mfa-and-sessions.sql` para actualizar bases que ya
+tienen datos sin recrear el volumen.
 
 ### Por qué no basta con editar el archivo
 
@@ -101,18 +105,24 @@ cambio de schema normal.
 
 ## Tablas
 
-Las **17 tablas** del schema vigente en `01-init.sql`:
+Las **23 tablas** (**283 columnas**) del schema vigente en `01-init.sql`:
 
 | Tabla | Propósito |
 | --- | --- |
 | `roles` | Catálogo de roles RBAC (`student`, `admin`); reemplaza a la antigua tabla `admins` |
-| `users` | Cuentas, hash Argon2id (`password`, nullable en OAuth), `role_id`, `subscription_tier`, `stripe_customer_id`, `email_verified_at`, `locale`, racha y soft delete |
+| `users` | Cuentas, hash Argon2id (`password`, nullable en OAuth), `role_id`, `subscription_tier`, `stripe_customer_id`, `email_verified_at`, `locale`, `token_version`, campos MFA (`mfa_enabled`, `mfa_secret_encrypted`, `mfa_enabled_at`), racha y soft delete |
 | `user_oauth_accounts` | Identidades externas OAuth/OIDC vinculadas (Google y Microsoft Entra ID) |
+| `user_mfa_backup_codes` | Códigos de respaldo SHA-256 de un solo uso para MFA TOTP |
 | `user_settings` | Preferencias por usuario: idiomas prioritarios, créditos de cambio anual y categorías elegidas/guardadas |
 | `access_requests` | Solicitudes manuales de plan o desbloqueo de idioma cuando `ACCESS_REQUESTS_ENABLED=true` |
-| `auth_access_tokens` | Refresh tokens persistidos con hash y expiración |
+| `auth_access_tokens` | Refresh tokens persistidos con hash, expiración y metadatos de dispositivo (`ip_address`, `user_agent`, `device_label`) |
 | `auth_email_tokens` | Tokens de un solo uso para confirmación de cuenta y restablecimiento de contraseña |
-| `readings` | Lecturas generadas, dificultad, idioma, caché de parámetros (`prompt_hash`), idempotencia offline (`evaluation_operation_id`) y estado |
+| `readings` | Lecturas generadas, origen social (`origin_type`, `source_reading_id`, `friend_streak_day_id`), caché (`prompt_hash`), idempotencia offline (`evaluation_operation_id`) y estado |
+| `friendships` | Solicitudes y relaciones de amistad entre estudiantes |
+| `friend_invite_links` | Enlaces de invitación almacenados por `token_hash` con límite de usos y expiración |
+| `user_blocks` | Bloqueos unidireccionales entre usuarios |
+| `friend_streaks` | Configuración de rachas compartidas entre dos amigos |
+| `friend_streak_days` | Instancias diarias y lecturas asignadas para cada racha compartida |
 | `reading_explanations` | Explicaciones contextuales de palabras/frases y glosario guardado por usuario |
 | `prompt_logs` | Auditoría de prompts, proveedores IA y duración |
 | `moderated_categories` | Caché global de moderación de categorías y blueprint editorial compartido |
@@ -123,15 +133,15 @@ Las **17 tablas** del schema vigente en `01-init.sql`:
 | `billing_payments` | Historial e idempotencia (`fulfilled_at`) de suscripciones, facturas y `language_unlock` |
 | `billing_webhook_events` | Deduplicación atómica de webhooks Stripe por `event_id` |
 
-La CI de infra (`schema-sql`) comprueba que el schema aplique limpio y el job
-`schema-runner` prueba el runner de punta a punta (aplicar, reaplicar y negarse
-a borrar una base con datos).
+La CI de infra (`schema-sql`) comprueba que el schema aplique limpio (23 tablas y
+paridad exacta de 283 columnas con Drizzle) y el job `schema-runner` prueba el
+runner de punta a punta (aplicar, reaplicar y negarse a borrar una base con
+datos).
 
 > `user_preferences` y `user_selected_categories` se sustituyeron por `user_settings`,
 > `categories` relacional por `moderated_categories`, y la antigua tabla `admins`
 > por `roles` referenciada desde `users.role_id`. El detalle campo por campo vive
 > en [`architecture/data-model.md`](../architecture/data-model.md).
-> esta en [`architecture/data-model.md`](../architecture/data-model.md).
 
 Detalle de columnas, tipos y relaciones en
 [`architecture/data-model.md`](../architecture/data-model.md).

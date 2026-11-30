@@ -8,12 +8,12 @@ sin exportar imágenes y sin que se rompan al cambiar el diagrama.
 
 | Archivo | Tema |
 | --- | --- |
-| [diagrama-de-arquitectura.md](./diagrama-de-arquitectura.md) | Arquitectura del sistema: repositorios, módulos, base de datos y servicios externos |
-| [diagrama-de-actores.md](./diagrama-de-actores.md) | Actores, casos de uso y servicios externos |
-| [diagrama-de-ER(Entidad-Relacion).md](./diagrama-de-ER%28Entidad-Relacion%29.md) | Entidades, relaciones y columnas |
-| [diagrama-de-secuencia.md](./diagrama-de-secuencia.md) | Generación, vocabulario/TTS y evaluación |
-| [diagrama-de-secuencia-de-securidad.md](./diagrama-de-secuencia-de-securidad.md) | Login, JWT y refresh |
-| [diccionario-de-datos.md](./diccionario-de-datos.md) | Tipos, restricciones y descripción de columnas |
+| [Arquitectura](./diagrama-de-arquitectura.md) | Arquitectura del sistema (`v2.x`): 5 repositorios, **19 módulos** backend, BFF/PWA y servicios externos |
+| [Actores y casos de uso](./diagrama-de-actores.md) | Actores, casos de uso del estudiante y servicios externos |
+| [Entidad-relación (DER)](./diagrama-de-ER%28Entidad-Relacion%29.md) | Las **23 tablas vigentes** (283 columnas), sus claves y relaciones |
+| [Secuencia — flujo principal](./diagrama-de-secuencia.md) | Generación, vocabulario/audio y evaluación |
+| [Secuencia — autenticación y seguridad](./diagrama-de-secuencia-de-securidad.md) | Login, MFA TOTP, validación CSRF en BFF, cookies `HttpOnly` y revocación por dispositivo |
+| [Diccionario de datos](./diccionario-de-datos.md) | Tipos, restricciones y descripción de columnas (**23 tablas activas**) |
 
 ## Convenciones
 

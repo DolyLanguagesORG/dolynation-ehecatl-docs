@@ -1,58 +1,59 @@
 # Diagrama de arquitectura
 
-Estructura del sistema (`v0.15.0`): los cinco repositorios activos, los módulos
-del backend, los BFF de Next.js, la landing estática y los servicios externos.
+Estructura del sistema (`v2.x`): los cinco repositorios activos, los **19
+módulos** del backend, el BFF seguro de Next.js con PWA offline, la landing
+estática, la base de **23 tablas** y los servicios externos.
 
 ```mermaid
 flowchart TB
     subgraph USUARIOS["Usuarios"]
-        U["Estudiante"]
+        U["Estudiante (Web / PWA Offline)"]
         ADM["Administrador"]
     end
 
     subgraph LANDING["dolynation-tetl-landing · Astro"]
-        SITE["Landing pública estática (dev / staging / prod)"]
+        SITE["Landing publica estatica (dev / staging / prod)"]
     end
 
-    subgraph FRONT["dolynation-tonatiuh-front · Next.js 16"]
-        FE_ROUTES["App Router e i18n (es, en, fr, it)"]
-        FE_AUTH_BFF["BFF OAuth PKCE (/api/auth/oauth/*) y Refresh Cookie HttpOnly"]
-        FE_PROXY["Proxy BFF (/api/v1/*) hacia BACKEND_INTERNAL_URL"]
-        FE_STRIPE["UI Stripe Elements + Turnstile"]
+    subgraph FRONT["dolynation-tonatiuh-front · Next.js 16.4.6"]
+        FE_ROUTES["App Router, i18n (es, en, fr, it), PWA Offline y Tour"]
+        FE_AUTH_BFF["BFF OAuth PKCE (/api/auth/oauth/*), MFA Cookie y Refresh HttpOnly"]
+        FE_PROXY["Proxy BFF (/api/v1/*) + Validacion CSRF (Origin/Referer/Sec-Fetch-Site)"]
+        FE_STRIPE["UI Stripe Elements + Turnstile + MFA QR SVG"]
     end
 
-    subgraph BACK["dolynation-atl-back · NestJS 11"]
-        subgraph MODULES["18 módulos de negocio e integración"]
-            M_AUTH["auth + oauth (Google / Microsoft)"]
-            M_STUDY["readings, evaluation, history, content, moderation"]
+    subgraph BACK["dolynation-atl-back · NestJS 11 (v1.1.0)"]
+        subgraph MODULES["19 modulos de negocio e integracion"]
+            M_AUTH["auth + oauth (Google / Microsoft) + MFA TOTP + sesiones"]
+            M_STUDY["readings, evaluation, history, content, moderation, friendships"]
             M_PAY["billing, subscriptions, access-requests"]
             M_CORE["users, settings, ia, mail"]
             M_GOV["security (Turnstile / IP), admin, logs, health, version"]
         end
         subgraph COMMON["CommonModule y Drizzle"]
-            C_GUARDS["JwtAuthGuard, SubscriptionGuard, IpRateLimitGuard, CaptchaGuard"]
+            C_GUARDS["JwtAuthGuard (token_version), SubscriptionGuard, IpRateLimitGuard, CaptchaGuard"]
             DB_ACCESS["Drizzle ORM (src/database/drizzle)"]
         end
     end
 
     subgraph INFRA["dolynation-tlalli-infra"]
         PROXY["Nginx + Cloudflare Full (strict) + WireGuard dev"]
-        SCHEMA["Schema PostgreSQL 15 (01-init.sql, 17 tablas)"]
+        SCHEMA["Schema PostgreSQL 15 (01-init.sql + updates/, 23 tablas)"]
     end
 
     subgraph DOCS["dolynation-ehecatl-docs"]
-        U2["Arquitectura, convenciones, QA y BUGS"]
+        U2["Arquitectura, convenciones, manual v2.x, QA/Seguridad y BUGS"]
     end
 
     subgraph EXT["Servicios externos"]
-        AI["Google Gemini / MiniMax / OpenAI Moderation"]
+        AI["MiniMax-M3 / Google Gemini"]
         IDP["Google OAuth y Microsoft Entra ID v2.0"]
         CF["Cloudflare Turnstile"]
         STRIPE["Stripe (Checkout, Portal y Webhooks)"]
         BREVO["Brevo SMTP (no-reply@dolynation.app)"]
     end
 
-    DB[("PostgreSQL 15 (17 tablas)")]
+    DB[("PostgreSQL 15 (23 tablas, 283 columnas)")]
 
     U -->|"dev / dolynation.app"| PROXY
     ADM -->|"Panel /admin"| PROXY
@@ -107,9 +108,11 @@ flowchart TB
     class DB data
 ```
 
-**Estado (`v0.15.0`):** los módulos de autenticación (correo + Google +
-Microsoft Entra ID), seguridad (Turnstile + rate limit + CORS), correo (Brevo),
-lecturas, glosario, evaluación, pagos con Stripe, moderación, administración y
-auditoría están implementados y en fase de pruebas ([`plan/QA-PRUEBAS.md`](../plan/QA-PRUEBAS.md)).
-La landing estática (`dolynation-tetl-landing`) corre ya en `dev` (`dev.dolynation.app`)
-con despliegue independiente a `staging` y `prod`.
+**Estado (`v2.x`):** los **19 módulos** del backend (autenticación + MFA TOTP +
+multisesiones por dispositivo + OAuth Google/Microsoft, seguridad Turnstile/rate
+limit/CORS/XSS/SQLi/413, correo Brevo, lecturas con caché `prompt_hash`,
+glosario, evaluación PNL, amigos y rachas compartidas, pagos Stripe,
+moderación, administración y auditoría) y el frontend con BFF CSRF, PWA offline
+y recorridos guiados están implementados y verificados en CI ([`plan/QA-PRUEBAS.md`](../plan/QA-PRUEBAS.md),
+[`plan/QA-SEGURIDAD.md`](../plan/QA-SEGURIDAD.md)). La landing estática
+(`dolynation-tetl-landing`) corre de forma independiente en `dev` y `staging`.

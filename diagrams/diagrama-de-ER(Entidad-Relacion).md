@@ -1,10 +1,11 @@
 # Diagrama entidad-relación
 
 Modelo de datos de PostgreSQL (`01-init.sql`): sus claves y sus relaciones.
-La fuente de verdad del DDL es `dolynation-tlalli-infra/database/postgres/01-init.sql`.
+La fuente de verdad del DDL es `dolynation-tlalli-infra/database/postgres/01-init.sql`
+(**23 tablas activas**, **283 columnas** verificadas en paridad Drizzle/SQL).
 
 **Las entidades con comentario `%% planificada` todavía no existen**; las
-**17 tablas** restantes sí están creadas y en operación.
+**23 tablas** restantes sí están creadas y en operación.
 
 ```mermaid
 erDiagram
@@ -27,6 +28,10 @@ erDiagram
         DATE last_streak_date
         TIMESTAMP email_verified_at
         VARCHAR locale
+        INTEGER token_version
+        BOOLEAN mfa_enabled
+        TEXT mfa_secret_encrypted
+        TIMESTAMP mfa_enabled_at
         TIMESTAMP created_at
         TIMESTAMP updated_at
         TIMESTAMP deleted_at
@@ -40,6 +45,14 @@ erDiagram
         VARCHAR provider_email
         TIMESTAMP created_at
         TIMESTAMP updated_at
+    }
+
+    user_mfa_backup_codes {
+        SERIAL id PK
+        INTEGER user_id FK
+        VARCHAR code_hash
+        TIMESTAMP used_at
+        TIMESTAMP created_at
     }
 
     user_settings {
@@ -76,6 +89,9 @@ erDiagram
         VARCHAR name
         VARCHAR hash
         TEXT abilities
+        VARCHAR ip_address
+        VARCHAR user_agent
+        VARCHAR device_label
         TIMESTAMP created_at
         TIMESTAMP updated_at
         TIMESTAMP last_used_at
@@ -96,6 +112,9 @@ erDiagram
     readings {
         SERIAL id PK
         INTEGER user_id FK
+        VARCHAR origin_type
+        INTEGER source_reading_id FK
+        INTEGER friend_streak_day_id FK
         VARCHAR title
         TEXT description
         TEXT content
@@ -109,9 +128,74 @@ erDiagram
         TEXT user_response
         TEXT feedback
         VARCHAR evaluation_operation_id UK
+        VARCHAR prompt_hash
         TIMESTAMP created_at
         TIMESTAMP updated_at
         TIMESTAMP deleted_at
+    }
+
+    friendships {
+        SERIAL id PK
+        INTEGER requester_id FK
+        INTEGER addressee_id FK
+        VARCHAR status
+        VARCHAR origin
+        TIMESTAMP responded_at
+        TIMESTAMP created_at
+        TIMESTAMP updated_at
+    }
+
+    friend_invite_links {
+        SERIAL id PK
+        INTEGER creator_user_id FK
+        VARCHAR token_hash UK
+        INTEGER max_uses
+        INTEGER uses_count
+        TIMESTAMP expires_at
+        TIMESTAMP revoked_at
+        TIMESTAMP created_at
+    }
+
+    user_blocks {
+        SERIAL id PK
+        INTEGER blocker_id FK
+        INTEGER blocked_id FK
+        TIMESTAMP created_at
+    }
+
+    friend_streaks {
+        SERIAL id PK
+        INTEGER friendship_id FK
+        INTEGER user_low_id FK
+        INTEGER user_high_id FK
+        INTEGER initiated_by_user_id FK
+        VARCHAR status
+        JSONB user_low_categories
+        JSONB user_high_categories
+        VARCHAR language
+        VARCHAR difficulty
+        VARCHAR size
+        INTEGER current_streak
+        INTEGER longest_streak
+        DATE last_completed_date
+        TIMESTAMP started_at
+        TIMESTAMP created_at
+        TIMESTAMP updated_at
+    }
+
+    friend_streak_days {
+        SERIAL id PK
+        INTEGER streak_id FK
+        DATE streak_date
+        VARCHAR selected_category
+        INTEGER user_low_reading_id FK
+        INTEGER user_high_reading_id FK
+        TIMESTAMP user_low_completed_at
+        TIMESTAMP user_high_completed_at
+        VARCHAR status
+        TEXT error_message
+        TIMESTAMP created_at
+        TIMESTAMP updated_at
     }
 
     reading_explanations {
@@ -292,12 +376,24 @@ erDiagram
 
     roles ||--o{ users : "asigna rol"
     users ||--o{ user_oauth_accounts : "vincula IdP"
+    users ||--o{ user_mfa_backup_codes : "respalda MFA"
     users ||--o| user_settings : "configura preferencias"
     users ||--o{ access_requests : "solicita acceso"
     users o|--o{ access_requests : "revisa solicitud"
     users ||--o{ auth_access_tokens : "posee refresh tokens"
     users ||--o{ auth_email_tokens : "posee tokens de correo"
     users ||--o{ readings : "genera"
+    readings o|--o{ readings : "copia de amigo"
+    friend_streak_days o|--o{ readings : "asigna lectura diaria"
+    users ||--o{ friendships : "envia solicitud"
+    users ||--o{ friendships : "recibe solicitud"
+    users ||--o{ friend_invite_links : "crea enlaces"
+    users ||--o{ user_blocks : "bloquea"
+    users ||--o{ user_blocks : "es bloqueado"
+    friendships ||--o{ friend_streaks : "sostiene racha"
+    users ||--o{ friend_streaks : "participa en racha"
+    friend_streaks ||--o{ friend_streak_days : "genera dias"
+    readings o|--o{ friend_streak_days : "lectura de pareja"
     readings ||--o{ reading_explanations : "explica vocabulario"
     users ||--o{ reading_explanations : "guarda en glosario"
     readings ||--o| evaluations : "tiene evaluacion"
@@ -316,5 +412,8 @@ erDiagram
 `admins`, `categories`, `user_preferences` y `user_selected_categories` fueron
 sustituidas por `roles` (`users.role_id`), `moderated_categories` y
 `user_settings`. Sigue pendiente `evaluations` (`infra#21`); el glosario y
-vocabulario contextual viven hoy en `reading_explanations`. El detalle campo
-por campo está en [`diccionario-de-datos.md`](./diccionario-de-datos.md).
+vocabulario contextual viven hoy en `reading_explanations`. Se agregaron las
+tablas sociales (`friendships`, `friend_invite_links`, `user_blocks`,
+`friend_streaks`, `friend_streak_days`) y de respaldo MFA (`user_mfa_backup_codes`),
+completando **23 tablas** en producción de schema. El detalle campo por campo
+está en [`diccionario-de-datos.md`](./diccionario-de-datos.md).

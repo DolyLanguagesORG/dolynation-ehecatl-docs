@@ -1,0 +1,97 @@
+# Reporte formal de QA y Seguridad (`v2.x`)
+
+> **Alcance:** versión `v2.x` de DolyNation (`dolynation-atl-back v1.1.0`,
+> `dolynation-tonatiuh-front v2.2.0`, `dolynation-tlalli-infra v0.23.0`,
+> manifiesto `app_version: 2.2.0` en `versions.yml`).
+>
+> **Fecha de corte:** 2026-11-30 · **Complementa:**
+> [`PLAN-DE-PRUEBAS.md`](./PLAN-DE-PRUEBAS.md) y
+> [`QA-PRUEBAS.md`](./QA-PRUEBAS.md).
+
+---
+
+## 1. Resumen ejecutivo
+
+La superficie de seguridad de DolyNation fue verificada mediante pruebas
+unitarias, de integración sobre PostgreSQL 15 real y pruebas E2E de navegador
+(Playwright + BFF real de Next.js) integradas en CI en cada pull request.
+
+| Indicador | Backend (`atl-back v1.1.0`) | Frontend (`tonatiuh-front v2.2.0`) | Infraestructura (`tlalli-infra v0.23.0`) |
+| --- | --- | --- | --- |
+| Suites unitarias en CI | **78/78** (676 tests) | **64/64** (314 tests) | — |
+| Cobertura de código | **74.10 %** sentencias / **75.41 %** líneas (umbral bloqueante `>= 70 %`) | **66.69 %** sentencias / **68.13 %** líneas | — |
+| Suites E2E en CI | **19/19** (116 tests sobre PG 15) | **16/16** specs activos (59 tests en Chromium) | Paridad Drizzle/SQL: **23 tablas, 283 columnas** |
+| Alertas abiertas en Dependabot | **0 abiertas** (`#1 esbuild`, `#3 minimatch` = `fixed`; `#2 glob` = `auto_dismissed`) | **0 abiertas** | **0 abiertas** |
+| Auditoría `npm audit --omit=dev --audit-level=high` | **0 vulnerabilidades** | **2 avisos `high` transitivos** (`deepmerge-ts <8.0.0` vía `flowbite-react`, sin fix no disruptivo) | — |
+| Guard de secretos en CI | `check-no-real-keys.sh` + Push Protection | `check-no-real-keys.sh` + Push Protection | Push Protection + GitHub Environments |
+
+> **Transparencia de alcance:** los resultados anteriores corresponden a las
+> ejecuciones automatizadas verificadas en `develop` (runs de CI
+> `#46448773820` en `atl-back`, `#46448931415` en `tonatiuh-front` y
+> `#46447067396` en `tlalli-infra`). La validación manual final en `staging`
+> (`https://stagingplay.dolynation.app`) queda pendiente de su despliegue a
+> `v2.x`.
+
+---
+
+## 2. Responsables de QA y seguridad
+
+| Integrante | Rol | Alcance en seguridad y QA |
+| --- | --- | --- |
+| **Jesús Alberto Villarreal Pérez** | Scrum Master / Lead Dev | Auditoría de dependencias y secretos (`infra#9`), revisión general (`infra#3`), smoke tests y despliegue controlado. |
+| **José Elías Galarza Pedroza** | Backend (soporte / QA) | Suites E2E contra PostgreSQL 15, validación de seguridad backend (`back#27`), contratos OpenAPI y estabilidad de endpoints. |
+| **Juan Antonio Deras Duron** | Frontend | Pruebas RTL/Jest, seguridad de renderizado JSX, BFF CSRF y flujos Playwright en Chromium. |
+| **Aozmar Azael García Candela** | Backend (IA / evaluación) | Guardas anti prompt-injection, moderación multicapa de categorías y modo degradado ante fallos del proveedor IA. |
+| **Sebastián Rodriguez Contreras** | Product Owner | Aceptación funcional contra criterios de rúbrica, pruebas de integración y validación final de entrega. |
+
+---
+
+## 3. Matriz de controles OWASP y evidencia verificada
+
+| Categoría OWASP | Control implementado | Dónde vive en código | Evidencia automatizada / resultado |
+| --- | --- | --- | --- |
+| **A01 — Control de acceso y CSRF** | Cookies `HttpOnly; SameSite=Lax` gestionadas en BFF (`doly_refresh`, `doly_mfa_challenge`), RBAC (`JwtAuthGuard`, `AdminGuard`, `SubscriptionGuard`) y validación estricta de `Origin`, `Referer` y `Sec-Fetch-Site` para mutaciones en `/api/v1/*` (`403 RESOURCE_FORBIDDEN` + `Vary: Origin`). | [`dolynation-tonatiuh-front`](https://github.com/DolyLanguagesORG/dolynation-tonatiuh-front/blob/develop/src/lib/server/bff-csrf.ts) · [`route.ts`](https://github.com/DolyLanguagesORG/dolynation-tonatiuh-front/blob/develop/src/app/api/v1/%5B...path%5D/route.ts) | **PASS (CI):** 7 unit tests (`bff-csrf.test.ts`), 2 E2E Playwright (`e2e/security-xss-csrf.spec.ts` contra BFF real) y `critical-endpoints.e2e-spec.ts`. |
+| **A02 — Fallos criptográficos y secretos** | Hashing de contraseñas con **Argon2id**; cifrado autenticado **AES-256-GCM** para secretos TOTP; hashes **SHA-256** para tokens de correo, códigos de respaldo MFA y enlaces de amistad; secreto de Stripe/AI/JWT fuera del repo (`check-no-real-keys.sh` + Push Protection). | `src/modules/auth/mfa/auth-mfa.service.ts` · `scripts/check-no-real-keys.sh` | **PASS (CI):** verificado en `auth-mfa.service.spec.ts`, `mfa-and-sessions.e2e-spec.ts` y step `check-no-real-keys.sh` en ambos repositorios. |
+| **A03 — Inyección SQL (SQLi)** | Consultas tipadas y parametrizadas con **Drizzle ORM** sobre PostgreSQL 15; rechazo explícito de payloads de inyección en DTOs, búsquedas y autenticación sin exponer trazas SQL. | `src/database/drizzle/` · `src/modules/admin/` · `src/modules/readings/` | **PASS (CI):** `test/security-xss-sqli.e2e-spec.ts` (4 suites/casos activos contra PG 15 incluyendo `' OR 1=1 --`, `UNION SELECT` y `'; DROP TABLE users; --`). |
+| **A03 — Cross-Site Scripting (XSS)** | Escape automático de React JSX sin uso de `dangerouslySetInnerHTML`, combinado con sanitización de entrada y cabeceras HTTP de **Helmet** (`X-Content-Type-Options: nosniff`, `X-Frame-Options`, `Referrer-Policy`). | `dolynation-tonatiuh-front/src/` · `dolynation-atl-back/src/main.ts` | **PASS (CI):** `src/components/security/xss-rendering.test.tsx` (2 casos RTL) y `e2e/security-xss-csrf.spec.ts` (sin ejecución de `window.__xssExecuted` en Chromium). |
+| **A03 — Prompt Injection (IA)** | Aislamiento con delimitadores XML (`<tag>...</tag>`), neutralización de etiquetas/comillas triples y cálculo de calificación final en servidor (`45 %` cobertura, `35 %` precisión, `20 %` coherencia; umbral `80`). | [`prompt-injection.guard.ts`](https://github.com/DolyLanguagesORG/dolynation-atl-back/blob/develop/src/modules/readings/prompt-injection.guard.ts) | **PASS (CI):** `prompt-injection.guard.spec.ts` y `language-purity.guard.spec.ts` en `unit-and-static`. |
+| **A04 / A05 — Validación de entrada, Mass Assignment y DoS por tamaño** | `ValidationPipe({ whitelist: true, forbidNonWhitelisted: true })`, validación de variables de entorno con Zod y mapeo explícito de `PayloadTooLargeError` de `body-parser` a **HTTP `413`** (en lugar de `500`) en `AllExceptionsFilter`. | `src/common/errors/all-exceptions.filter.ts` · `src/config/env.validation.ts` | **PASS (CI):** `all-exceptions.filter.spec.ts` y `test/security-xss-sqli.e2e-spec.ts` (verifica rechazo `400` a campos extra y `413` ante cargas excesivas). |
+| **A07 — Autenticación, MFA y Multisesiones** | JWT de corta duración + refresh token opaco rotado con hash y metadatos de dispositivo (`ip_address`, `user_agent`, `device_label`); **MFA TOTP RFC 6238** con 8 códigos de respaldo SHA-256 de un solo uso; reto 2FA por cookie `doly_mfa_challenge` para login clásico y **OAuth Google/Microsoft**; revocación individual por dispositivo y global mediante `users.token_version`. | `src/modules/auth/` · `src/app/profile/_components/` | **PASS (CI):** `test/mfa-and-sessions.e2e-spec.ts` (backend PG 15), `totp.util.spec.ts`, `auth-mfa.service.spec.ts`, `security-mfa-card.test.tsx`, `active-sessions-card.test.tsx`, `totp-qr-code.test.tsx` y `e2e/mfa-and-sessions.spec.ts` (3 escenarios Playwright). |
+| **A05 / A07 — Fuerza bruta y bots** | `IpRateLimitGuard` (HTTP `429`), `CaptchaGuard` (Cloudflare Turnstile en flujos públicos sensibles) y bloqueo de acceso OAuth para cuentas administrativas (`AUTH_OAUTH_ADMIN_FORBIDDEN`). | `src/modules/security/` · `src/modules/auth/oauth/` | **PASS (CI):** `captcha.guard.spec.ts`, `ip-rate-limit.service.spec.ts`, `captcha.e2e-spec.ts` y `auth-oauth.e2e-spec.ts`. |
+| **A06 — Componentes vulnerables y desactualizados** | Eliminación de paquete no utilizado `drizzle-kit` (eliminando vulnerabilidad en `esbuild`), override en `npm` para `minimatch` (`^11.0.9`) y monitoreo activo con Dependabot en los 4 repositorios. | `dolynation-atl-back/package.json` · `.github/dependabot.yml` | **0 alertas Dependabot abiertas** en back y front (`esbuild` `#1` y `minimatch` `#3` en estado `fixed`). Ver nota de auditoría en §4. |
+| **A09 — Registro, monitoreo y trazabilidad** | Bitácora CRUD con estado anterior/posterior en `audit_logs`, captura centralizada de excepciones en `error_logs` y correlación por `requestId` (`x-request-id`) en JSON (`nestjs-pino`), consultable desde `/admin`. | `src/modules/logs/` · `src/modules/admin/` | **PASS (CI):** cubierto en `critical-endpoints.e2e-spec.ts` y pruebas unitarias de `logs`/`admin`. |
+
+---
+
+## 4. Auditoría de dependencias y postura de alertas (`2026-11-30`)
+
+| Repositorio | Estado Dependabot (GitHub) | Resultado `npm audit` | Detalle técnico |
+| --- | --- | --- | --- |
+| `dolynation-atl-back` | **0 abiertas** (`#1 esbuild` = `fixed`, `#3 minimatch` = `fixed`, `#2 glob` = `auto_dismissed`) | `--omit=dev --audit-level=high`: **0 vulnerabilidades**. Con `devDependencies`: **0 `high`/`critical`**, 18 `moderate` en herramientas dev (`@nestjs/cli`, `jest` / `glob`). | Corrección aplicada en `back#219`: retiro de `drizzle-kit` no usado y `overrides` de `minimatch` a `^11.0.9` sin romper ESLint. |
+| `dolynation-tonatiuh-front` | **0 abiertas** | `--omit=dev --audit-level=high`: **2 avisos `high`** en dependencia transitiva `deepmerge-ts <8.0.0` (requerida por `flowbite-react >=0.11.0`, `GHSA-ggr8-5vv4-36mx`). | Sin parche no disruptivo en `flowbite-react`; la superficie expuesta requiere grafos de objetos recursivos profundos y no recibe objetos arbitrarios de usuario sin esquema validado. Queda en seguimiento. |
+| `dolynation-tlalli-infra` | **0 abiertas** | N/A | Rulesets, `backup-db.sh` con `umask 077` (respaldos `0600`), TLS Cloudflare Full (strict) y aislamiento por subdominio/red. |
+
+---
+
+## 5. Pruebas activas de seguridad destacadas (inventarios exactos)
+
+### 5.1 Backend (`dolynation-atl-back`, PostgreSQL 15 en CI)
+- `test/security-xss-sqli.e2e-spec.ts` (**4 pruebas**): inyección SQL clásica en login/búsquedas/parámetros, preservación literal sin ejecución ni error SQL, rechazo de propiedades no declaradas (`Mass Assignment`) y respuesta HTTP **`413`** (en lugar de `500`) ante payloads que exceden el límite del parser.
+- `test/mfa-and-sessions.e2e-spec.ts` (**2 flujos completos**): alta/confirmación/verificación TOTP RFC 6238, consumo único de códigos de respaldo, listado de sesiones activas con metadatos de dispositivo, revocación remota individual (`DELETE /api/v1/auth/sessions/:id`) e invalidación global inmediata por incremento de `users.token_version` (`POST /api/v1/auth/logout-all`).
+- `test/concurrency.e2e-spec.ts`, `test/captcha.e2e-spec.ts` y `test/auth-oauth.e2e-spec.ts`: idempotencia de evaluación offline, bloqueo de Cloudflare Turnstile inválido y restricción OAuth para administradores.
+
+### 5.2 Frontend y BFF (`dolynation-tonatiuh-front`, Jest + Playwright Chromium)
+- `src/lib/server/bff-csrf.test.ts` (**7 tests**): permite métodos seguros (`GET`/`HEAD`/`OPTIONS`), bloquea `Sec-Fetch-Site: cross-site`, origen cruzado en `Origin`, origen `null`, `Referer` cruzado y mutaciones con cookie de sesión sin cabecera de origen; permite origen coincidente (incluyendo proxies con `x-forwarded-proto`/`x-forwarded-host`).
+- `src/components/security/xss-rendering.test.tsx` (**2 tests**): verifica que cadenas con `<script>`, `<img onerror=...>` y enlaces maliciosos se renderizan como texto plano sin ejecución ni nodos ejecutables en vistas de lectura.
+- `e2e/security-xss-csrf.spec.ts` (**2 tests E2E**): dispara `POST /api/v1/...` contra el **Route Handler real del BFF** simulando un `Origin` externo malicioso (`403 RESOURCE_FORBIDDEN` + `Vary: Origin`) y verifica renderizado seguro anti-XSS en el visor de lectura en Chromium.
+- `e2e/mfa-and-sessions.spec.ts` (**3 tests E2E**): activación MFA con QR SVG y descarga/copia de códigos de respaldo, desafío MFA obligatorio en login con contraseña/OAuth y revocación de sesión por dispositivo en `/profile`.
+
+---
+
+## 6. Riesgos residuales y puntos de atención
+
+| ID / Referencia | Descripción | Mitigación actual y decisión |
+| --- | --- | --- |
+| **`M-4`** (`back#150`) | Lock en memoria para operaciones concurrentes de facturación en `BillingService`. | Suficiente mientras el backend opere con **1 réplica** en Docker Compose; obligatorio migrar a lock distribuido (`pg_advisory_lock` o Redis) antes de escalar horizontalmente. |
+| **Recuperación de contraseña (Criterio 12)** | Implementada únicamente por **correo electrónico** (Brevo SMTP, token SHA-256 de 60 min, un solo uso + `logoutAll` + `token_version`). | Cumple el flujo seguro estándar por correo; la incorporación de pregunta secreta, SMS y llamada telefónica queda sujeta a decisión del equipo antes de la entrega final. |
+| **Verificación manual en `staging v2.x`** | El entorno `staging` activo corre `v2.0.0` previo al último corte. | Al desplegar `v2.x`, ejecutar los smoke tests (`smoke-test.sh`) y completar los casos manuales marcados en [`QA-PRUEBAS.md`](./QA-PRUEBAS.md) y [`CHECKLIST-SALIDA-STAGING.md`](../operations/CHECKLIST-SALIDA-STAGING.md). |

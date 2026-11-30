@@ -49,7 +49,7 @@ diagrama de actores y casos de uso, y en los dos diagramas de secuencia
 
 ### 3. Documentación en el repositorio (README / Unidades 1 y 2) — ✅ Excelente
 
-El documento de la **Unidad 1** (anteproyyecto) y la documentación de la
+El documento de la **Unidad 1** (anteproyecto) y la documentación de la
 **Unidad 2** están integrados y estructurados en el **README** del repositorio
 remoto, con tablas que apuntan a cada documento.
 
@@ -124,11 +124,11 @@ así que **se renderizan de forma nativa en GitHub**.
 
 | Diagrama | Tipo | Qué representa |
 | --- | --- | --- |
-| [Arquitectura](../diagrams/diagrama-de-arquitectura.md) | `flowchart` | Los 4 repositorios, los módulos del backend, el frontend, la base de datos y los servicios externos |
+| [Arquitectura](../diagrams/diagrama-de-arquitectura.md) | `flowchart` | Los 5 repositorios, los **19 módulos** del backend, el BFF/PWA del frontend, la base de datos y los servicios externos |
 | [Actores y casos de uso](../diagrams/diagrama-de-actores.md) | `flowchart` | Actores humanos, casos de uso del estudiante y servicios externos |
-| [Entidad-relación](../diagrams/diagrama-de-ER%28Entidad-Relacion%29.md) | `erDiagram` | Las 9 tablas, sus claves y sus relaciones |
-| [Secuencia: flujo principal](../diagrams/diagrama-de-secuencia.md) | `sequenceDiagram` | Generación, diccionario con TTS y evaluación PNL |
-| [Secuencia: autenticación](../diagrams/diagrama-de-secuencia-de-securidad.md) | `sequenceDiagram` | Login, JWT y rotación del refresh token |
+| [Entidad-relación](../diagrams/diagrama-de-ER%28Entidad-Relacion%29.md) | `erDiagram` | Evolución desde las **9 tablas** iniciales del anteproyecto hasta las **23 tablas vigentes** (**283 columnas**), sus claves y relaciones |
+| [Secuencia: flujo principal](../diagrams/diagrama-de-secuencia.md) | `sequenceDiagram` | Generación, diccionario contextual y evaluación PNL |
+| [Secuencia: autenticación y seguridad](../diagrams/diagrama-de-secuencia-de-securidad.md) | `sequenceDiagram` | Login, MFA TOTP, validación CSRF en BFF, cookies `HttpOnly` y revocación por dispositivo |
 
 Los cinco están **validados con el motor de Mermaid** (10.9.8 y 11.17.2) leyendo
 el bloque tal como GitHub lo recibe.
@@ -136,8 +136,9 @@ el bloque tal como GitHub lo recibe.
 ### 9. Diccionario de datos — ✅ Excelente
 
 Estructura de datos documentada a detalle: nombre de tabla, campos, tipos,
-restricciones, llaves primarias y foráneas y descripciones claras. Las nueve
-tablas coinciden **campo por campo** con el diagrama entidad-relación.
+restricciones, llaves primarias y foráneas y descripciones claras. Las
+**23 tablas** actuales coinciden **campo por campo** con el diagrama
+entidad-relación y el SQL (`01-init.sql`).
 
 | Evidencia | Dónde |
 | --- | --- |
@@ -154,7 +155,7 @@ tablas coinciden **campo por campo** con el diagrama entidad-relación.
 | **Cumplimiento de la actividad** | ✅ | Los cuatro repositorios montados, documentados y con el flujo de trabajo funcionando |
 | **Calidad del trabajo** | ✅ | Verificación automatizada: `link-check`, `openapi-guard`, `schema-sql`, CI por repo y diagramas validados |
 | **Creatividad y originalidad** | ✅ | Caché por `prompt_hash`, evaluación por PNL con cobertura/precisión/coherencia, tokens de diseño, registro de ADR, `versions.yml` |
-| **Presentación y orden** | ✅ | Documentación reorganizada en 8 carpetas con índice navegable y tablas por criterio |
+| **Presentación y orden** | ✅ | Documentación reorganizada en carpetas navegables con índice y tablas por criterio |
 | **Ortografía y redacción** | ✅ | Documentación en español, revisada y con índice y tablas regenerados |
 | **Entrega y responsabilidad** | ✅ | `v1.0.0` el 10 de diciembre, con la versión verificada entre código, changelog, tag y `/health` |
 
@@ -166,7 +167,7 @@ tablas coinciden **campo por campo** con el diagrama entidad-relación.
 | --- | --- | --- |
 | Campo **«Nombre del estudiante»** de la rúbrica vacío | El equipo | Se llena en el Excel del profesor |
 | Exportar las pantallas de Figma | El equipo | **Hecho**: las 9 pantallas ya están versionadas |
-| Installar la app «Figma for GitHub» | Quien tenga la cuenta de Figma | [`operations/PROTOTIPO-FIGMA.md` §6](../operations/PROTOTIPO-FIGMA.md) |
+| Instalar la app «Figma for GitHub» | Quien tenga la cuenta de Figma | [`operations/PROTOTIPO-FIGMA.md` §6](../operations/PROTOTIPO-FIGMA.md) |
 
 ## Dónde está el material, en un vistazo
 
@@ -182,6 +183,8 @@ tablas coinciden **campo por campo** con el diagrama entidad-relación.
 | Los riesgos y las ceremonias por sprint | [`plan/RIESGOS-Y-SCRUM-POR-SPRINTS.md`](../plan/RIESGOS-Y-SCRUM-POR-SPRINTS.md) |
 | El plan de pruebas | [`plan/PLAN-DE-PRUEBAS.md`](../plan/PLAN-DE-PRUEBAS.md) |
 | La matriz de pruebas QA | [`plan/QA-PRUEBAS.md`](../plan/QA-PRUEBAS.md) |
+| El reporte de QA y seguridad (`v2.x`) | [`plan/QA-SEGURIDAD.md`](../plan/QA-SEGURIDAD.md) |
+| El manual de usuario (`v2.x`) | [`manual/MANUAL-DE-USUARIO.md`](../manual/MANUAL-DE-USUARIO.md) |
 | Los bugs conocidos | [`plan/BUGS.md`](../plan/BUGS.md) |
 | La salida a staging | [`operations/CHECKLIST-SALIDA-STAGING.md`](../operations/CHECKLIST-SALIDA-STAGING.md) |
 | El plan de despliegue | [`operations/PLAN-DE-DESPLIEGUE.md`](../operations/PLAN-DE-DESPLIEGUE.md) |

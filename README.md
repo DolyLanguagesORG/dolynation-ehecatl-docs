@@ -84,11 +84,11 @@ archivo, sin plugins y sin exportar imágenes.
 
 | Diagrama | Qué muestra |
 | --- | --- |
-| **[Arquitectura](./diagrams/diagrama-de-arquitectura.md)** | Los cuatro repositorios, los módulos del backend, el frontend, la base de datos y los servicios externos |
+| **[Arquitectura](./diagrams/diagrama-de-arquitectura.md)** | Los cinco repositorios, los **19 módulos** del backend, el BFF/PWA del frontend, PostgreSQL y servicios externos |
 | **[Actores y casos de uso](./diagrams/diagrama-de-actores.md)** | Actores humanos, casos de uso del estudiante y servicios externos |
-| **[Entidad-relación (DER)](./diagrams/diagrama-de-ER%28Entidad-Relacion%29.md)** | Las 17 tablas vigentes, sus claves y sus relaciones |
-| **[Secuencia — flujo principal](./diagrams/diagrama-de-secuencia.md)** | Generación de la lectura, diccionario con TTS y evaluación PNL |
-| **[Secuencia — autenticación](./diagrams/diagrama-de-secuencia-de-securidad.md)** | Login, JWT, rotación del refresh token y qué es flujo objetivo |
+| **[Entidad-relación (DER)](./diagrams/diagrama-de-ER%28Entidad-Relacion%29.md)** | Las **23 tablas vigentes** (283 columnas), sus claves y relaciones |
+| **[Secuencia — flujo principal](./diagrams/diagrama-de-secuencia.md)** | Generación de la lectura, diccionario con audio y evaluación PNL |
+| **[Secuencia — autenticación y seguridad](./diagrams/diagrama-de-secuencia-de-securidad.md)** | Login, MFA TOTP, validación CSRF en BFF, rotación de cookies `HttpOnly` y revocación por dispositivo |
 
 ## Diccionario de datos
 
@@ -102,17 +102,18 @@ archivo, sin plugins y sin exportar imágenes.
 
 | Documento | Qué contiene |
 | --- | --- |
-| **[Manual de usuario](./manual/MANUAL-DE-USUARIO.md)** | Guía paso a paso con capturas de `v1.0.0`: primeros pasos, registro, lecturas, diccionario, evaluación, perfil, amigos, administración y problemas comunes |
+| **[Manual de usuario](./manual/MANUAL-DE-USUARIO.md)** | Guía paso a paso (`v2.x` con capturas base): primeros pasos, registro, MFA y multisesiones, modo PWA sin conexión, recorridos guiados, lecturas, diccionario, evaluación, perfil, amigos, administración y acceso a `staging` |
 | **[Convenciones](./conventions/README.md)** | Ramas, commits, contrato de la API, base de datos, seguridad, versionado y pruebas |
-| **[Arquitectura](./architecture/README.md)** | Módulos del backend, modelo de datos y decisiones |
+| **[Arquitectura](./architecture/README.md)** | Módulos del backend, patrones de diseño, modelo de datos y decisiones |
 | **[Onboarding](./onboarding/README.md)** | Levantar el entorno (local o en Codespaces) |
 | **[Cronograma](./plan/cronograma.md)** | Los 5 sprints, sus fechas, responsables y entregables |
 | **[Conformidad con la rúbrica](./plan/RUBRICA-UNIDAD-2.md)** | Índice de evidencias de la Unidad 2, criterio por criterio |
 | **[Plan y seguimiento](./plan/PLAN-Y-SEGUIMIENTO.md)** | El orden de trabajo, las dependencias y cómo justificar atrasos |
-| **[Riesgos y Scrum por sprint](./plan/RIESGOS-Y-SCRUM-POR-SPRINTS.md)** | La evolución de la matriz de riesgos `R1`–`R16`, la Definition of Done y las ceremonias |
-| **[Plan de pruebas](./plan/PLAN-DE-PRUEBAS.md)** | Qué se prueba, con qué herramientas, y quién prueba cada cosa |
+| **[Riesgos y Scrum por sprint](./plan/RIESGOS-Y-SCRUM-POR-SPRINTS.md)** | La evolución de la matriz de riesgos `R1`–`R22`, la Definition of Done y las ceremonias |
+| **[Plan de pruebas (`v2.x`)](./plan/PLAN-DE-PRUEBAS.md)** | Qué se prueba, herramientas, coberturas medidas en CI y responsables |
+| **[Matriz QA (`v2.x`)](./plan/QA-PRUEBAS.md)** | Casos de prueba `TC-001`–`TC-026` con evidencia CI y validación en `dev` (VPN) / `staging` |
+| **[Reporte QA y seguridad (`v2.x`)](./plan/QA-SEGURIDAD.md)** | Controles OWASP Top 10, pruebas activas CSRF/XSS/SQLi/413/MFA/sesiones, Dependabot y riesgos residuales |
 | **[Decisiones](./decisions/README.md)** | Los ADR con contexto, alternativas y consecuencias, y las decisiones pendientes |
-| **[Matriz QA (`v0.15.0`)](./plan/QA-PRUEBAS.md)** | Casos de prueba `TC-001`–`TC-020` para validar `dev` (VPN) y `staging` |
 | **[Bugs conocidos (`BUG-001`)](./plan/BUGS.md)** | Índice centralizado de bugs (`BUG-NNN`), severidad, entorno y enlaces a issues |
 | **[Backlog](./plan/backlog.md)** | Mejoras sueltas que no forman parte de los 5 sprints |
 | **[Assets](./assets/README.md)** | Logos oficiales de DolyNation, capturas y material de presentación |
@@ -121,15 +122,16 @@ archivo, sin plugins y sin exportar imágenes.
 
 - [`dolynation-atl-back` README](https://github.com/DolyLanguagesORG/dolynation-atl-back) — quick start, scripts, arquitectura del backend.
 - `TYPESCRIPT_STANDARDS.md` — reglas no negociables de TypeScript (en el repo del backend).
-- [`dolynation-tlalli-infra` README](https://github.com/DolyLanguagesORG/dolynation-tlalli-infra) — servicios dockerizados.
+- [`dolynation-tlalli-infra` README](https://github.com/DolyLanguagesORG/dolynation-tlalli-infra) — servicios dockerizados y schema PostgreSQL (23 tablas).
 
 ## Estado del proyecto
 
-- Backend: activo (`v0.15.0`).
-- Frontend web: activo (`v0.15.0`).
-- Landing pública (`dolynation-tetl-landing`): activa en `dev` (`dev.dolynation.app`).
-- Mobile: pausado (fuera del alcance de `v1.0.0`).
-- Release vigente: `v0.15.0`; la entrega de cierre está prevista para `v1.0.0`.
+- Backend (`dolynation-atl-back`): activo en `develop` (`v1.1.0`, **19 módulos**).
+- Frontend web (`dolynation-tonatiuh-front`): activo en `develop` (`v2.2.0`, Next.js `16.4.6`).
+- Infraestructura (`dolynation-tlalli-infra`): activa en `develop` (`v0.23.0`, schema de **23 tablas / 283 columnas**).
+- Landing pública (`dolynation-tetl-landing`): activa en `dev` y `staging`.
+- Staging actual (`https://stagingplay.dolynation.app`): corriendo **`v2.0.0`** (despliegue `v2.x` pendiente de corte final del equipo).
+- Mobile: pausado (fuera del alcance web `v2.x`).
 - La planificación vive en GitHub: [Project con Kanban y Timeline](https://github.com/orgs/DolyLanguagesORG/projects/1).
 
 ## Licencia

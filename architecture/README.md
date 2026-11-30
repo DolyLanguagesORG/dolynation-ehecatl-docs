@@ -5,8 +5,8 @@ datos.
 
 ## Índice
 
-- [overview.md](./overview.md) — módulos, ciclo de vida del request, ciclo de
-  error y estructura de directorios.
+- [overview.md](./overview.md) — **19 módulos**, patrones de diseño, ciclo de
+  vida del request, ciclo de error y estructura de directorios.
 - [data-model.md](./data-model.md) — tablas actuales, tablas planificadas y
   migraciones de schema.
 
