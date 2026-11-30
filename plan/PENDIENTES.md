@@ -101,6 +101,7 @@ validación en [`QA-PRUEBAS.md`](./QA-PRUEBAS.md):
 | `back#144` | Protección anti-bot con **Cloudflare Turnstile** + rate limit por IP y `CORS_ALLOWED_ORIGINS` | Desplegado en `dev`; pendiente de QA en `staging` |
 | `infra#259` | Unificación de subdominios (`dev`/`devplay`/`devapi`, `staging`/`stagingplay`, `dolynation.app`/`play`) + Origin Certificate | Instalado en `vaneserver` con Cloudflare Full (strict) |
 | `back#185` | Inicio de sesión y registro con **Microsoft Entra ID** (`common`) + Google OAuth | Activo en `dev`; próximo deploy lo lleva a `staging` |
+| `front#114` | frontend | **Tutorial y ayudas dentro de la app** (cinco recorridos guiados, hub, botón de ayuda y recorrido de bienvenida la primera vez) | En `develop` ([`PLAN-TOUR.md`](./PLAN-TOUR.md)) |
 | Brevo SMTP | Remitente `no-reply@dolynation.app` y credenciales por entorno | Activo en `dev`; listo en `staging` y `prod` |
 
 ### Fuera de la entrega (post-entrega)
@@ -111,7 +112,6 @@ abiertas con la etiqueta `scope:deferred` y en el milestone «Fuera de alcance
 
 | Issue | Repo | Qué es | Lo que hay que decidir |
 | --- | --- | --- | --- |
-| `front#114` | frontend | **Tutorial y ayudas dentro de la app** | Dónde vive, si son textos estáticos (4 idiomas) o dinámicos según el estado del usuario, y si se mide |
 | `front#115` | frontend | **Módulo de amistades** | Si es un módulo completo (contactos, invitaciones, feed) o solo "compartir una lectura con un enlace"; modelo de privacidad y si hace falta moderación |
 | `front#131` | frontend | **PWA y modo offline (`PLAN-PWA-OFFLINE.md`)** | Lectura y respuesta sin conexión sincronizada al volver, trabajada en su propia rama [`PLAN-PWA-OFFLINE.md`](./PLAN-PWA-OFFLINE.md) |
 
